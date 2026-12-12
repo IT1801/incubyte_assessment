@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { ConflictError } from '../shared/errors.js';
 import { refreshTokens, users, USERS_EMAIL_UNIQUE_INDEX } from './auth.tables.js';
@@ -29,7 +29,7 @@ export async function findUserByEmail(db: Db, email: string) {
       passwordHash: users.passwordHash,
     })
     .from(users)
-    .where(eq(users.email, email));
+    .where(sql`lower(${users.email}) = lower(${email})`);
   return user;
 }
 
