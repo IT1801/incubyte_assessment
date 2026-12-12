@@ -8,7 +8,7 @@ export function createApp(deps: AuthDeps): Express {
   const app = express();
   app.use(express.json());
   app.use('/api/auth', createAuthRouter(deps));
-  app.use('/api/events', createEventsRouter());
+  app.use('/api/events', createEventsRouter(deps));
   app.use(errorHandler);
   return app;
 }

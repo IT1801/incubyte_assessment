@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { authenticate } from '../auth/authenticate.js';
+import { type AuthenticateDeps, createAuthenticate } from '../auth/authenticate.js';
 
-export function createEventsRouter(): Router {
+export function createEventsRouter(deps: AuthenticateDeps): Router {
   const router = Router();
-  router.get('/', authenticate, (_req, res) => {
+  router.get('/', createAuthenticate(deps), (_req, res) => {
     res.status(200).json([]);
   });
   return router;
