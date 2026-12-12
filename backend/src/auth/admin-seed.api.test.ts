@@ -49,4 +49,35 @@ describe('seedAdmin', () => {
 
     expect(rows).toEqual([{ email: 'admin@example.com', role: 'admin' }]);
   });
+
+  it('makes an existing account with the admin email (in any case) an admin and resets its password', async () => {
+    const registration = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Old Name', email: 'Admin@Example.com', password: 'old-password-123' });
+    const existingId = registration.body.user.id;
+
+    await seedAdmin(db, adminEnv);
+
+    const newPasswordLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'admin@example.com', password: 'admin-secret-pass' });
+    const oldPasswordLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'admin@example.com', password: 'old-password-123' });
+    const rows = await db.select({ id: users.id }).from(users);
+
+    expect({
+      newPasswordStatus: newPasswordLogin.status,
+      userId: newPasswordLogin.body.user?.id,
+      role: newPasswordLogin.body.user?.role,
+      oldPasswordStatus: oldPasswordLogin.status,
+      userCount: rows.length,
+    }).toEqual({
+      newPasswordStatus: 200,
+      userId: existingId,
+      role: 'admin',
+      oldPasswordStatus: 401,
+      userCount: 1,
+    });
+  });
 });
