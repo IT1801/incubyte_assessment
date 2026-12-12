@@ -139,4 +139,18 @@ describe('POST /api/auth/login', () => {
       expect(response.text).not.toMatch(/\$argon2/);
     }
   });
+
+  it('rejects a body without an email and password with 400 VALIDATION_FAILED naming both fields', async () => {
+    const response = await request(app).post('/api/auth/login').send({});
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: {
+        code: 'VALIDATION_FAILED',
+        message: expect.any(String),
+        fields: { email: expect.any(String), password: expect.any(String) },
+      },
+    });
+    expect(refreshCookieFrom(response)).toBeUndefined();
+  });
 });
