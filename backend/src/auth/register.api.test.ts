@@ -139,4 +139,11 @@ describe('POST /api/auth/register', () => {
     expect(claims.iat).toBe(clock.now().getTime() / 1000);
     expect((claims.exp ?? 0) - (claims.iat ?? 0)).toBe(15 * 60);
   });
+
+  it('sets the refresh cookie to expire 7 days from now', async () => {
+    const response = await request(app).post('/api/auth/register').send(validRegistration);
+
+    const expiresAttribute = refreshCookieFrom(response)?.match(/Expires=([^;]+)/)?.[1] ?? '';
+    expect(new Date(expiresAttribute)).toEqual(new Date(clock.now().getTime() + SEVEN_DAYS_MS));
+  });
 });
