@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { verify } from '@node-rs/argon2';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
@@ -5,13 +6,24 @@ import { resetDb, TEST_DATABASE_URL } from '../../test/db.js';
 import { createApp } from '../app.js';
 import { parseConfig } from '../config.js';
 import { createDb } from '../db/client.js';
-import { users } from './auth.tables.js';
+import { refreshTokens, users } from './auth.tables.js';
 import { fixedClock } from '../shared/clock.js';
 
 const { db, pool } = createDb(TEST_DATABASE_URL);
 const config = parseConfig({ DATABASE_URL: TEST_DATABASE_URL, JWT_SECRET: 'test-secret-'.padEnd(32, 'x') });
 const clock = fixedClock(new Date('2026-03-01T10:00:00Z'));
 const app = createApp({ db, clock, config });
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const validRegistration = { name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' };
+
+function refreshCookieFrom(response: request.Response): string | undefined {
+  return response.get('Set-Cookie')?.find((cookie) => cookie.startsWith('refresh_token='));
+}
+
+function refreshTokenValueFrom(response: request.Response): string {
+  const [nameAndValue = ''] = refreshCookieFrom(response)?.split(';') ?? [];
+  return decodeURIComponent(nameAndValue.slice('refresh_token='.length));
+}
 
 beforeEach(async () => {
   await resetDb(db);
@@ -104,5 +116,16 @@ describe('POST /api/auth/register', () => {
 
     expect(response.text).not.toContain('correct-horse');
     expect(response.text).not.toMatch(/password/i);
+  });
+
+  it('stores one refresh token per registration: the SHA-256 of the cookie value, expiring 7 days from now', async () => {
+    const response = await request(app).post('/api/auth/register').send(validRegistration);
+
+    const storedTokens = await db.select().from(refreshTokens);
+    const cookieValue = refreshTokenValueFrom(response);
+    expect(storedTokens).toHaveLength(1);
+    expect(storedTokens[0]?.userId).toBe(response.body.user.id);
+    expect(storedTokens[0]?.tokenHash).toBe(createHash('sha256').update(cookieValue).digest('hex'));
+    expect(storedTokens[0]?.expiresAt).toEqual(new Date(clock.now().getTime() + SEVEN_DAYS_MS));
   });
 });
