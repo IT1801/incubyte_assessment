@@ -4,11 +4,15 @@ import { hashPassword } from './passwords.js';
 
 type AdminSettings = { email: string; password: string; name: string };
 
+function isPresent(value: string | undefined): value is string {
+  return value !== undefined && value.trim() !== '';
+}
+
 export function readAdminSettings(env: Record<string, string | undefined>): AdminSettings {
   const { ADMIN_EMAIL: email, ADMIN_PASSWORD: password, ADMIN_NAME: name } = env;
-  if (email === undefined || password === undefined || name === undefined) {
+  if (!isPresent(email) || !isPresent(password) || !isPresent(name)) {
     const missing = Object.entries({ ADMIN_EMAIL: email, ADMIN_PASSWORD: password, ADMIN_NAME: name })
-      .filter(([, value]) => value === undefined)
+      .filter(([, value]) => !isPresent(value))
       .map(([key]) => key);
     throw new Error(`Missing admin settings: ${missing.join(', ')}`);
   }
