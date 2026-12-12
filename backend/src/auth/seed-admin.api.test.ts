@@ -66,4 +66,26 @@ describe('seed:admin script', () => {
       accountCount: rows.length,
     }).toEqual({ exitedWithFailure: true, namesPassword: true, namesName: true, accountCount: 0 });
   }, 20_000);
+
+  it('the seed:admin script exits with a failure naming DATABASE_URL when it is not set', async () => {
+    const isolatedCwd = await mkdtemp(join(tmpdir(), 'seed-admin-'));
+
+    const failure = await run(tsxBinary, [seedScript], {
+      cwd: isolatedCwd,
+      env: {
+        PATH: process.env.PATH,
+        ADMIN_EMAIL: 'admin@example.com',
+        ADMIN_PASSWORD: 'admin-secret-pass',
+        ADMIN_NAME: 'Asha Admin',
+      },
+    }).then(
+      () => ({ code: 0, stderr: '' }),
+      (error: { code: number; stderr: string }) => error,
+    );
+
+    expect({
+      exitedWithFailure: failure.code !== 0,
+      namesDatabaseUrl: failure.stderr.includes('DATABASE_URL'),
+    }).toEqual({ exitedWithFailure: true, namesDatabaseUrl: true });
+  }, 20_000);
 });
