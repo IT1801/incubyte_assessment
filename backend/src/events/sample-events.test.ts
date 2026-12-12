@@ -17,4 +17,10 @@ describe('buildSampleEvents', () => {
 
     expect(new Set(upcoming.map((event) => event.category))).toEqual(new Set(CATEGORIES));
   });
+
+  it('includes exactly one event that has already started', () => {
+    const past = buildSampleEvents(now).filter((event) => event.startsAt < now);
+
+    expect(past).toHaveLength(1);
+  });
 });
