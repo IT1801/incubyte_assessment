@@ -110,6 +110,30 @@ describe('GET /api/events', () => {
     });
   });
 
+  it('still lists a sold-out upcoming event, with 0 seats available', async () => {
+    const now = clock.now().getTime();
+    const oneDay = 24 * 60 * 60 * 1000;
+    await createEvent(db, { code: 'SOLD-OUT', name: 'Packed Show', startsAt: new Date(now + oneDay), seatsAvailable: 0 });
+    await createEvent(db, { code: 'HAS-SEATS', name: 'Roomy Show', startsAt: new Date(now + 2 * oneDay), seatsAvailable: 5 });
+    const accessToken = await signedInAccessToken();
+
+    const response = await request(app).get('/api/events').set('Authorization', `Bearer ${accessToken}`);
+
+    expect({
+      status: response.status,
+      events: response.body.map((event: { code: string; seatsAvailable: number }) => ({
+        code: event.code,
+        seatsAvailable: event.seatsAvailable,
+      })),
+    }).toEqual({
+      status: 200,
+      events: [
+        { code: 'SOLD-OUT', seatsAvailable: 0 },
+        { code: 'HAS-SEATS', seatsAvailable: 5 },
+      ],
+    });
+  });
+
   it('rejects a request without an access token with 401 SESSION_EXPIRED', async () => {
     const response = await request(app).get('/api/events');
 
