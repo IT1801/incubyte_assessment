@@ -45,4 +45,14 @@ describe('POST /api/auth/register validation', () => {
     expect(response.body.error.code).toBe('VALIDATION_FAILED');
     expect(response.body.error.fields).toEqual({ email: 'Enter a valid email address' });
   });
+
+  it('rejects a password shorter than 8 characters with a password field error', async () => {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({ ...validRegistration, password: '1234567' });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_FAILED');
+    expect(response.body.error.fields).toEqual({ password: 'Password must be at least 8 characters' });
+  });
 });
