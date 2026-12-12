@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { verify } from '@node-rs/argon2';
+import { decodeJwt } from 'jose';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { resetDb, TEST_DATABASE_URL } from '../../test/db.js';
@@ -127,5 +128,15 @@ describe('POST /api/auth/register', () => {
     expect(storedTokens[0]?.userId).toBe(response.body.user.id);
     expect(storedTokens[0]?.tokenHash).toBe(createHash('sha256').update(cookieValue).digest('hex'));
     expect(storedTokens[0]?.expiresAt).toEqual(new Date(clock.now().getTime() + SEVEN_DAYS_MS));
+  });
+
+  it('issues an access token for the new user and role that expires 15 minutes after issue', async () => {
+    const response = await request(app).post('/api/auth/register').send(validRegistration);
+
+    const claims = decodeJwt(response.body.accessToken);
+    expect(claims.sub).toBe(response.body.user.id);
+    expect(claims.role).toBe('user');
+    expect(claims.iat).toBe(clock.now().getTime() / 1000);
+    expect((claims.exp ?? 0) - (claims.iat ?? 0)).toBe(15 * 60);
   });
 });
