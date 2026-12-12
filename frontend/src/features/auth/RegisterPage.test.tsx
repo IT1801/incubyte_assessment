@@ -5,12 +5,15 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../test/msw-server';
 import { RegisterPage } from './RegisterPage';
+import { SessionProvider } from './SessionProvider';
 
 function renderRegisterPage() {
   return render(
-    <MemoryRouter>
-      <RegisterPage />
-    </MemoryRouter>,
+    <SessionProvider>
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>
+    </SessionProvider>,
   );
 }
 

@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
 import { Button } from '../../ui/Button';
 import { PasswordField } from '../../ui/PasswordField';
 import { TextField } from '../../ui/TextField';
 import { ApiError, register } from './auth-api';
+import { useSession } from './SessionProvider';
 import { validateRegistration, type RegistrationErrors, type RegistrationInput } from './register-validation';
 
 function readRegistration(form: HTMLFormElement): RegistrationInput {
@@ -16,6 +18,8 @@ function readRegistration(form: HTMLFormElement): RegistrationInput {
 
 export function RegisterPage() {
   const [errors, setErrors] = useState<RegistrationErrors>({});
+  const { signIn } = useSession();
+  const navigate = useNavigate();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -24,7 +28,8 @@ export function RegisterPage() {
     setErrors(fieldErrors);
     if (Object.keys(fieldErrors).length > 0) return;
     try {
-      await register(registration);
+      signIn(await register(registration));
+      navigate('/events', { replace: true });
     } catch (error) {
       if (error instanceof ApiError) setErrors(error.fields);
       else throw error;
