@@ -61,6 +61,15 @@ const SAMPLE_ENTRIES: readonly SampleEntry[] = [
     seatsAvailable: 1000,
     daysFromNow: 30,
   },
+  {
+    code: 'COMEDY-NIGHT',
+    name: 'Stand-up Comedy Night',
+    venue: 'Canvas Laugh Club, Mumbai',
+    category: 'theatre',
+    priceMinor: 49900,
+    seatsAvailable: 60,
+    daysFromNow: -7,
+  },
 ];
 
 function daysFrom(now: Date, days: number): Date {
