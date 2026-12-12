@@ -58,4 +58,19 @@ describe('POST /api/auth/login', () => {
     expect(cookies.some((cookie) => cookie.startsWith('refresh_token='))).toBe(false);
     expect(response.body.accessToken).toBeUndefined();
   });
+
+  it('rejects an unknown email with the same 401 response as a wrong password', async () => {
+    await registerUser();
+
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'nobody@example.com', password: 'correct-horse' });
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({
+      error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' },
+    });
+    const cookies = response.get('Set-Cookie') ?? [];
+    expect(cookies.some((cookie) => cookie.startsWith('refresh_token='))).toBe(false);
+  });
 });
