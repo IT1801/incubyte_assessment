@@ -11,28 +11,28 @@ export type AuthDeps = { db: Db; clock: Clock; config: Config };
 
 type RegisterInput = { name: string; email: string; password: string };
 type LoginInput = { email: string; password: string };
+type SessionUser = { id: string; role: string };
 
-export async function register({ db, clock, config }: AuthDeps, input: RegisterInput) {
-  const user = await insertUser(db, {
+export async function register(deps: AuthDeps, input: RegisterInput) {
+  const user = await insertUser(deps.db, {
     name: input.name,
     email: input.email,
     passwordHash: await hashPassword(input.password),
   });
-  const accessToken = await issueAccessToken({ userId: user.id, role: user.role }, config.JWT_SECRET, clock);
-  const refreshToken = { token: generateRefreshToken(), expiresAt: refreshTokenExpiry(clock.now()) };
-  await insertRefreshToken(db, {
-    userId: user.id,
-    tokenHash: hashRefreshToken(refreshToken.token),
-    expiresAt: refreshToken.expiresAt,
-  });
+  const { accessToken, refreshToken } = await issueSessionTokens(deps, user);
   return { accessToken, user, refreshToken };
 }
 
-export async function login({ db, clock, config }: AuthDeps, input: LoginInput) {
-  const found = await findUserByEmail(db, input.email);
+export async function login(deps: AuthDeps, input: LoginInput) {
+  const found = await findUserByEmail(deps.db, input.email);
   if (!found) throw invalidCredentials();
   const { passwordHash, ...user } = found;
   if (!(await verifyPassword(passwordHash, input.password))) throw invalidCredentials();
+  const { accessToken, refreshToken } = await issueSessionTokens(deps, user);
+  return { accessToken, user, refreshToken };
+}
+
+async function issueSessionTokens({ db, clock, config }: AuthDeps, user: SessionUser) {
   const accessToken = await issueAccessToken({ userId: user.id, role: user.role }, config.JWT_SECRET, clock);
   const refreshToken = { token: generateRefreshToken(), expiresAt: refreshTokenExpiry(clock.now()) };
   await insertRefreshToken(db, {
@@ -40,7 +40,7 @@ export async function login({ db, clock, config }: AuthDeps, input: LoginInput) 
     tokenHash: hashRefreshToken(refreshToken.token),
     expiresAt: refreshToken.expiresAt,
   });
-  return { accessToken, user, refreshToken };
+  return { accessToken, refreshToken };
 }
 
 function invalidCredentials(): UnauthorizedError {
