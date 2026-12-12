@@ -36,4 +36,10 @@ describe('LoginPage', () => {
     await user.click(screen.getByRole('button', { name: 'Show password' }));
     expect(password).toHaveAttribute('type', 'text');
   });
+
+  it('links to the register screen', () => {
+    renderLoginPage();
+
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/register');
+  });
 });
