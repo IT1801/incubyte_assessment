@@ -2,6 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { resetDb, TEST_DATABASE_URL } from '../../test/db.js';
 import { createApp } from '../app.js';
+import { issueAccessToken } from '../auth/access-tokens.js';
 import { parseConfig } from '../config.js';
 import { createDb } from '../db/client.js';
 import { fixedClock } from '../shared/clock.js';
@@ -37,6 +38,21 @@ describe('GET /api/events', () => {
 
   it('rejects a request without an access token with 401 SESSION_EXPIRED', async () => {
     const response = await request(app).get('/api/events');
+
+    expect({ status: response.status, body: response.body }).toEqual({
+      status: 401,
+      body: { error: { code: 'SESSION_EXPIRED', message: expect.any(String) } },
+    });
+  });
+
+  it('rejects an access token signed with another secret with 401 SESSION_EXPIRED', async () => {
+    const forgedAccessToken = await issueAccessToken(
+      { userId: '00000000-0000-4000-8000-000000000001', role: 'user' },
+      'another-secret-'.padEnd(32, 'y'),
+      clock,
+    );
+
+    const response = await request(app).get('/api/events').set('Authorization', `Bearer ${forgedAccessToken}`);
 
     expect({ status: response.status, body: response.body }).toEqual({
       status: 401,
