@@ -128,4 +128,13 @@ describe('RegisterPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.');
   });
+
+  it('shows a form-level alert when the server cannot be reached', async () => {
+    server.use(http.post('/api/auth/register', () => HttpResponse.error()));
+    renderRegisterPage();
+
+    await submitRegistration({ name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server. Check your connection and try again.');
+  });
 });
