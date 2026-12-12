@@ -39,4 +39,14 @@ describe('AppShell', () => {
     expect(await within(header).findByText('Ana Silva')).toBeInTheDocument();
     expect(within(header).getByRole('button', { name: /^Switch to (dark|light) theme$/ })).toBeInTheDocument();
   });
+
+  it('starts with a "Skip to content" link that targets the main content', () => {
+    renderSignedInShell();
+
+    const skipLink = screen.getAllByRole('link')[0];
+    expect(skipLink).toHaveTextContent('Skip to content');
+    const targetId = skipLink?.getAttribute('href')?.replace('#', '') ?? '';
+    expect(screen.getByRole('main')).toHaveAttribute('id', targetId);
+    expect(targetId).not.toBe('');
+  });
 });
