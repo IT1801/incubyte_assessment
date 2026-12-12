@@ -64,18 +64,18 @@ Spec-writer assumptions (not yet confirmed by the developer; flagged for review)
 
 ## Slice 5: Upcoming events dashboard (read-only)
 
-- [ ] The Events page lists upcoming events as ticket-stub cards, soonest first.
-- [ ] Each card shows a category chip (icon and label), the event name, the venue, the date and time (e.g. "Sat, 14 Mar 2026 · 19:30"), the event code, the price with two decimals and a "<n> seats left" badge.
-- [ ] A sold-out upcoming event appears with a "Sold out" badge (icon and label) instead of the seats-left badge.
-- [ ] Cards show no ticket stepper and no Book button.
-- [ ] Skeleton stubs show while the events are loading.
-- [ ] When there are no upcoming events, the page shows a ticket icon and the message "No upcoming events yet".
-- [ ] When loading fails, the page shows an alert with an icon, a message and a "Try again" button. "Try again" reloads the list.
-- [ ] The events API returns only events whose start time is strictly after now. An event starting exactly now is excluded.
-- [ ] The events API orders events by start time, soonest first, and orders events with the same start time by name.
-- [ ] The events API is rejected as "not logged in" without a valid access token.
-- [ ] The sample-events seed inserts 6-8 upcoming events covering all four categories, one past event and one sold-out event. All dates are relative to the time it runs.
-- [ ] Running the sample-events seed again adds no event whose code already exists.
+- [x] The Events page lists upcoming events as ticket-stub cards, soonest first.
+- [x] Each card shows a category chip (icon and label), the event name, the venue, the date and time (e.g. "Sat, 14 Mar 2026 · 19:30"), the event code, the price with two decimals and a "<n> seats left" badge.
+- [x] A sold-out upcoming event appears with a "Sold out" badge (icon and label) instead of the seats-left badge.
+- [x] Cards show no ticket stepper and no Book button.
+- [x] Skeleton stubs show while the events are loading.
+- [x] When there are no upcoming events, the page shows a ticket icon and the message "No upcoming events yet".
+- [x] When loading fails, the page shows an alert with an icon, a message and a "Try again" button. "Try again" reloads the list.
+- [x] The events API returns only events whose start time is strictly after now. An event starting exactly now is excluded.
+- [x] The events API orders events by start time, soonest first, and orders events with the same start time by name.
+- [x] The events API is rejected as "not logged in" without a valid access token.
+- [x] The sample-events seed inserts 6-8 upcoming events covering all four categories, one past event and one sold-out event. All dates are relative to the time it runs.
+- [x] Running the sample-events seed again adds no event whose code already exists.
 
 ## Slice 3: Staying signed in (refresh)
 
