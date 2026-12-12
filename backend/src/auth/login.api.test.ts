@@ -42,4 +42,20 @@ describe('POST /api/auth/login', () => {
     expect(claims.iat).toBe(clock.now().getTime() / 1000);
     expect((claims.exp ?? 0) - (claims.iat ?? 0)).toBe(15 * 60);
   });
+
+  it('rejects a wrong password with 401 INVALID_CREDENTIALS and sets no refresh cookie', async () => {
+    await registerUser();
+
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'ana@example.com', password: 'wrong-horse' });
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({
+      error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' },
+    });
+    const cookies = response.get('Set-Cookie') ?? [];
+    expect(cookies.some((cookie) => cookie.startsWith('refresh_token='))).toBe(false);
+    expect(response.body.accessToken).toBeUndefined();
+  });
 });
