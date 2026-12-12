@@ -1,10 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { createMemoryRouter, MemoryRouter, Outlet, RouterProvider } from 'react-router';
+import { createMemoryRouter, MemoryRouter, Outlet, type RouteObject, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../test/msw-server';
 import { LoginPage } from './LoginPage';
+import { RedirectIfSignedIn } from './RedirectIfSignedIn';
 import { RequireAuth } from './RequireAuth';
 import { SessionProvider } from './SessionProvider';
 
@@ -96,47 +97,74 @@ describe('LoginPage', () => {
   });
 });
 
-describe('LoginPage with RequireAuth', () => {
+function signInSucceeds() {
+  server.use(
+    http.post('/api/auth/login', () =>
+      HttpResponse.json({
+        accessToken: 'access-token',
+        user: { id: 'user-1', name: 'Ana Silva', email: 'ana@example.com', role: 'user' },
+      }),
+    ),
+  );
+}
+
+function createAppRouter(loginRoute: RouteObject, initialEntry: string) {
+  return createMemoryRouter(
+    [
+      {
+        element: (
+          <SessionProvider>
+            <Outlet />
+          </SessionProvider>
+        ),
+        children: [
+          loginRoute,
+          {
+            element: <RequireAuth />,
+            children: [
+              { path: '/events', element: <h1>Events</h1> },
+              { path: '/reports', element: <h1>Reports</h1> },
+            ],
+          },
+        ],
+      },
+    ],
+    { initialEntries: [initialEntry] },
+  );
+}
+
+async function signInFromRedirect(router: ReturnType<typeof createMemoryRouter>) {
+  const user = userEvent.setup();
+  render(<RouterProvider router={router} />);
+
+  await screen.findByRole('heading', { name: 'Sign in' });
+  expect(router.state.location.pathname).toBe('/login');
+
+  await user.type(screen.getByLabelText('Email'), 'ana@example.com');
+  await user.type(screen.getByLabelText('Password'), 'correct-horse');
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+}
+
+describe('LoginPage returning to the requested page', () => {
   it('returns the user to the page they originally asked for, including its query string, after signing in', async () => {
-    server.use(
-      http.post('/api/auth/login', () =>
-        HttpResponse.json({
-          accessToken: 'access-token',
-          user: { id: 'user-1', name: 'Ana Silva', email: 'ana@example.com', role: 'user' },
-        }),
-      ),
-    );
-    const router = createMemoryRouter(
-      [
-        {
-          element: (
-            <SessionProvider>
-              <Outlet />
-            </SessionProvider>
-          ),
-          children: [
-            { path: '/login', element: <LoginPage /> },
-            {
-              element: <RequireAuth />,
-              children: [
-                { path: '/events', element: <h1>Events</h1> },
-                { path: '/reports', element: <h1>Reports</h1> },
-              ],
-            },
-          ],
-        },
-      ],
-      { initialEntries: ['/reports?month=march'] },
-    );
-    const user = userEvent.setup();
-    render(<RouterProvider router={router} />);
+    signInSucceeds();
+    const router = createAppRouter({ path: '/login', element: <LoginPage /> }, '/reports?month=march');
 
-    await screen.findByRole('heading', { name: 'Sign in' });
-    expect(router.state.location.pathname).toBe('/login');
+    await signInFromRedirect(router);
 
-    await user.type(screen.getByLabelText('Email'), 'ana@example.com');
-    await user.type(screen.getByLabelText('Password'), 'correct-horse');
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await screen.findByRole('heading', { level: 1, name: 'Reports' });
+    expect(router.state.location.pathname).toBe('/reports');
+    expect(router.state.location.search).toBe('?month=march');
+  });
+
+  it('returns the user to the requested page even though /login sends signed-in users away', async () => {
+    signInSucceeds();
+    const router = createAppRouter(
+      { element: <RedirectIfSignedIn />, children: [{ path: '/login', element: <LoginPage /> }] },
+      '/reports?month=march',
+    );
+
+    await signInFromRedirect(router);
 
     await screen.findByRole('heading', { level: 1, name: 'Reports' });
     expect(router.state.location.pathname).toBe('/reports');
