@@ -29,4 +29,20 @@ describe('buildSampleEvents', () => {
 
     expect(soldOut.map((event) => event.startsAt > now)).toEqual([true]);
   });
+
+  it('dates every event relative to now', () => {
+    const tenDaysMs = 10 * 24 * 60 * 60 * 1000;
+    const later = new Date(now.getTime() + tenDaysMs);
+
+    const shiftedEarlier = buildSampleEvents(now).map((event) => [
+      event.code,
+      event.startsAt.getTime() + tenDaysMs,
+    ]);
+    const builtLater = buildSampleEvents(later).map((event) => [
+      event.code,
+      event.startsAt.getTime(),
+    ]);
+
+    expect(builtLater).toEqual(shiftedEarlier);
+  });
 });
