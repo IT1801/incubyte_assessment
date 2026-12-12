@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { resetDb, TEST_DATABASE_URL } from '../../test/db.js';
+import { createEvent } from '../../test/factories.js';
 import { createApp } from '../app.js';
 import { issueAccessToken } from '../auth/access-tokens.js';
 import { parseConfig } from '../config.js';
@@ -34,6 +35,33 @@ describe('GET /api/events', () => {
     const response = await request(app).get('/api/events').set('Authorization', `Bearer ${accessToken}`);
 
     expect({ status: response.status, body: response.body }).toEqual({ status: 200, body: [] });
+  });
+
+  it('returns an upcoming event with all its fields to a signed-in user', async () => {
+    const event = await createEvent(db, {
+      startsAt: new Date('2026-03-14T14:00:00.000Z'),
+      priceMinor: 149950,
+      seatsAvailable: 42,
+    });
+    const accessToken = await signedInAccessToken();
+
+    const response = await request(app).get('/api/events').set('Authorization', `Bearer ${accessToken}`);
+
+    expect({ status: response.status, body: response.body }).toEqual({
+      status: 200,
+      body: [
+        {
+          id: event.id,
+          code: 'ROCK-2026',
+          name: 'Rock Night',
+          venue: 'Arena One',
+          category: 'concert',
+          startsAt: '2026-03-14T14:00:00.000Z',
+          price: 1499.5,
+          seatsAvailable: 42,
+        },
+      ],
+    });
   });
 
   it('rejects a request without an access token with 401 SESSION_EXPIRED', async () => {
