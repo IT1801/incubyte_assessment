@@ -1,9 +1,10 @@
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
 import { PasswordField } from '../../ui/PasswordField';
 import { TextField } from '../../ui/TextField';
-import { login } from './auth-api';
+import { ApiError, login } from './auth-api';
 import { useSession } from './SessionProvider';
 
 function readCredentials(form: HTMLFormElement) {
@@ -15,18 +16,27 @@ function readCredentials(form: HTMLFormElement) {
 }
 
 export function LoginPage() {
+  const [formError, setFormError] = useState<string | null>(null);
   const { signIn } = useSession();
   const navigate = useNavigate();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    signIn(await login(readCredentials(event.currentTarget)));
-    navigate('/events', { replace: true });
+    const credentials = readCredentials(event.currentTarget);
+    setFormError(null);
+    try {
+      signIn(await login(credentials));
+      navigate('/events', { replace: true });
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      setFormError(error.message);
+    }
   }
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
       <h1 className="font-display text-3xl font-bold">Sign in</h1>
+      {formError && <Alert>{formError}</Alert>}
       <TextField label="Email" name="email" type="email" autoComplete="email" />
       <PasswordField label="Password" name="password" autoComplete="current-password" />
       <Button type="submit">Sign in</Button>
