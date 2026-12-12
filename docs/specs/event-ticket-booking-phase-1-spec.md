@@ -48,19 +48,19 @@ Spec-writer assumptions (not yet confirmed by the developer; flagged for review)
 
 ## Slice 2: Log in, protected pages and the seeded admin
 
-- [ ] The login screen has labelled Email and Password fields, a password show/hide toggle, and a link to the register screen. The register screen links back to login.
-- [ ] Valid credentials sign the user in and return them to the page they originally asked for.
-- [ ] Valid credentials go to the Events page when no page was originally requested.
-- [ ] Email matching ignores case when logging in.
-- [ ] A wrong password shows "Invalid email or password" in an alert banner at the top of the form.
-- [ ] An unknown email shows the same "Invalid email or password" message.
-- [ ] A logged-out visitor who opens any app page is sent to the login screen.
-- [ ] A signed-in user who opens /login or /register is sent to the Events page.
-- [ ] A registered user can still log in after the backend restarts, so data persists.
-- [ ] The admin seed creates an admin account from the email, password and name in `.env`. The admin can log in, and the header shows an "Admin" badge next to their name.
-- [ ] Running the admin seed again creates no second account.
-- [ ] If an account with the admin email already exists, the admin seed makes it admin and resets its password to the value in `.env`.
-- [ ] The admin seed stops with an error naming each missing variable when any admin setting is absent, and changes no accounts.
+- [x] The login screen has labelled Email and Password fields, a password show/hide toggle, and a link to the register screen. The register screen links back to login.
+- [x] Valid credentials sign the user in and return them to the page they originally asked for.
+- [x] Valid credentials go to the Events page when no page was originally requested.
+- [x] Email matching ignores case when logging in.
+- [x] A wrong password shows "Invalid email or password" in an alert banner at the top of the form.
+- [x] An unknown email shows the same "Invalid email or password" message.
+- [x] A logged-out visitor who opens any app page is sent to the login screen.
+- [x] A signed-in user who opens /login or /register is sent to the Events page.
+- [x] A registered user can still log in after the backend restarts, so data persists.
+- [x] The admin seed creates an admin account from the email, password and name in `.env`. The admin can log in, and the header shows an "Admin" badge next to their name.
+- [x] Running the admin seed again creates no second account.
+- [x] If an account with the admin email already exists, the admin seed makes it admin and resets its password to the value in `.env`.
+- [x] The admin seed stops with an error naming each missing variable when any admin setting is absent, and changes no accounts.
 
 ## Slice 5: Upcoming events dashboard (read-only)
 
