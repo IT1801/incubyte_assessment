@@ -64,4 +64,12 @@ describe('RegisterPage', () => {
 
     expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Enter a valid email address');
   });
+
+  it('shows an inline error under Password when the password is shorter than 8 characters', async () => {
+    renderRegisterPage();
+
+    await submitRegistration({ name: 'Ana Silva', email: 'ana@example.com', password: '1234567' });
+
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('Password must be at least 8 characters');
+  });
 });
