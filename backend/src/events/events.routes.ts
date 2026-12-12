@@ -9,7 +9,7 @@ type EventRow = Awaited<ReturnType<typeof listUpcomingEvents>>[number];
 export function createEventsRouter(deps: EventsDeps): Router {
   const router = Router();
   router.get('/', createAuthenticate(deps), async (_req, res) => {
-    const rows = await listUpcomingEvents(deps.db);
+    const rows = await listUpcomingEvents(deps.db, deps.clock.now());
     res.status(200).json(rows.map(toEventResponse));
   });
   return router;
