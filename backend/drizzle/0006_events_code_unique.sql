@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "events_code_unique" ON "events" USING btree ("code");

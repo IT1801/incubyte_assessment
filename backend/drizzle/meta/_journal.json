@@ -43,6 +43,13 @@
       "when": 1797115298556,
       "tag": "0005_events_price_minor_not_negative",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797115396709,
+      "tag": "0006_events_code_unique",
+      "breakpoints": true
     }
   ]
 }
