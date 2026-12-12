@@ -1,8 +1,17 @@
 import type { ErrorRequestHandler } from 'express';
 import { AppError } from './errors.js';
 
-export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
-  if (!(error instanceof AppError)) return next(error);
-  const { code, message, fields } = error;
-  res.status(error.status).json({ error: { code, message, ...(fields && { fields }) } });
+const INTERNAL_ERROR_BODY = {
+  error: { code: 'INTERNAL_ERROR', message: 'Something went wrong. Please try again.' },
+};
+
+export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error instanceof AppError) {
+    const { code, message, fields } = error;
+    res.status(error.status).json({ error: { code, message, ...(fields && { fields }) } });
+    return;
+  }
+  console.error(`Unhandled error on ${req.method} ${req.originalUrl}`, error);
+  res.status(500).json(INTERNAL_ERROR_BODY);
 };
