@@ -31,20 +31,20 @@ Spec-writer assumptions (not yet confirmed by the developer; flagged for review)
 
 ## Slice 1: Register and land in the app
 
-- [ ] The register screen has labelled Name, Email and Password fields. Each label is visible above its field.
-- [ ] The password field has a show/hide toggle with an accessible label.
-- [ ] Submitting a valid name, email and password signs the user in and takes them to the Events page.
-- [ ] Shows an inline error under Name when the name is blank.
-- [ ] Shows an inline error under Email when the email is not a valid address.
-- [ ] Shows an inline error under Password when the password is shorter than 8 characters.
-- [ ] Shows "Email already registered" under Email when the email is already in use, ignoring case (`Ana@Example.com` matches `ana@example.com`).
-- [ ] Each inline error has an icon and text, and marks its field as invalid for assistive technology.
-- [ ] The app shell header shows the wordmark, an "Events" nav link, the user's name and a theme toggle. The page also has a "Skip to content" link.
-- [ ] The theme toggle switches between light and dark themes. Its accessible label names the theme it will switch to.
-- [ ] On the first visit the theme follows the system preference. After a toggle, the chosen theme persists across reloads.
-- [ ] The register API returns an access token and the new user (id, name, email, role "user"), and sets the refresh-token cookie.
-- [ ] A role sent in the register request is ignored. The new account always has the role "user".
-- [ ] The password is never returned by any endpoint and is never stored in plain text.
+- [x] The register screen has labelled Name, Email and Password fields. Each label is visible above its field.
+- [x] The password field has a show/hide toggle with an accessible label.
+- [x] Submitting a valid name, email and password signs the user in and takes them to the Events page.
+- [x] Shows an inline error under Name when the name is blank.
+- [x] Shows an inline error under Email when the email is not a valid address.
+- [x] Shows an inline error under Password when the password is shorter than 8 characters.
+- [x] Shows "Email already registered" under Email when the email is already in use, ignoring case (`Ana@Example.com` matches `ana@example.com`).
+- [x] Each inline error has an icon and text, and marks its field as invalid for assistive technology.
+- [x] The app shell header shows the wordmark, an "Events" nav link, the user's name and a theme toggle. The page also has a "Skip to content" link.
+- [x] The theme toggle switches between light and dark themes. Its accessible label names the theme it will switch to.
+- [x] On the first visit the theme follows the system preference. After a toggle, the chosen theme persists across reloads.
+- [x] The register API returns an access token and the new user (id, name, email, role "user"), and sets the refresh-token cookie.
+- [x] A role sent in the register request is ignored. The new account always has the role "user".
+- [x] The password is never returned by any endpoint and is never stored in plain text.
 
 ## Slice 2: Log in, protected pages and the seeded admin
 
