@@ -15,18 +15,25 @@ export class ApiError extends Error {
   }
 }
 
-export async function register(input: RegistrationInput): Promise<AuthSession> {
-  const response = await fetch('/api/auth/register', {
+export function register(input: RegistrationInput): Promise<AuthSession> {
+  return postJson('/api/auth/register', input);
+}
+
+export function login(input: { email: string; password: string }): Promise<AuthSession> {
+  return postJson('/api/auth/login', input);
+}
+
+async function postJson<T>(url: string, body: unknown): Promise<T> {
+  const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
+    body: JSON.stringify(body),
   }).catch(() => {
     throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE);
   });
   if (!response.ok) throw await toApiError(response);
   return response.json();
 }
-
 
 async function toApiError(response: Response): Promise<ApiError> {
   const body = await response.json().catch(() => null);
