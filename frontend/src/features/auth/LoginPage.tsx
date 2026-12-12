@@ -25,7 +25,7 @@ function stringOrEmpty(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-function returnPathFrom(state: unknown): string {
+export function returnPathFrom(state: unknown): string {
   if (!isRecord(state) || !isRecord(state.from)) return DEFAULT_RETURN_PATH;
   const { pathname, search, hash } = state.from;
   if (typeof pathname !== 'string') return DEFAULT_RETURN_PATH;

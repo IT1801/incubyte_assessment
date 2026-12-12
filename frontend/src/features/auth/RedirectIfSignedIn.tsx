@@ -1,7 +1,9 @@
-import { Navigate, Outlet } from 'react-router';
+import { Navigate, Outlet, useLocation } from 'react-router';
+import { returnPathFrom } from './LoginPage';
 import { useSession } from './SessionProvider';
 
 export function RedirectIfSignedIn() {
   const { user } = useSession();
-  return user ? <Navigate to="/events" replace /> : <Outlet />;
+  const location = useLocation();
+  return user ? <Navigate to={returnPathFrom(location.state)} replace /> : <Outlet />;
 }
