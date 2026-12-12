@@ -1,12 +1,20 @@
 import { Router } from 'express';
+import { z } from 'zod';
+import { parseBody } from '../shared/validation.js';
 import { register, type AuthDeps } from './auth.service.js';
 import { setRefreshCookie } from './refresh-cookie.js';
+
+const registerSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required'),
+  email: z.string(),
+  password: z.string(),
+});
 
 export function createAuthRouter(deps: AuthDeps): Router {
   const router = Router();
   router.post('/register', async (req, res) => {
-    const { name, email, password } = req.body;
-    const { accessToken, user, refreshToken } = await register(deps, { name, email, password });
+    const input = parseBody(registerSchema, req.body);
+    const { accessToken, user, refreshToken } = await register(deps, input);
     setRefreshCookie(res, refreshToken, deps.config.COOKIE_SECURE);
     res.status(201).json({ accessToken, user });
   });
