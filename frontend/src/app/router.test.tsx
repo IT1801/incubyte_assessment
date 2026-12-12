@@ -40,6 +40,27 @@ describe('app routes', () => {
     expect(sentBody).toEqual({ name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' });
   });
 
+  it('logging in with valid credentials signs the user in and lands on the Events page', async () => {
+    let sentBody: unknown;
+    server.use(
+      http.post('/api/auth/login', async ({ request }) => {
+        sentBody = await request.json();
+        return HttpResponse.json(registeredSession);
+      }),
+    );
+    const user = userEvent.setup();
+    const router = renderAppAt('/login');
+
+    await user.type(screen.getByLabelText('Email'), 'ana@example.com');
+    await user.type(screen.getByLabelText('Password'), 'correct-horse');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/events');
+    expect(within(screen.getByRole('banner')).getByText('Ana Silva')).toBeInTheDocument();
+    expect(sentBody).toEqual({ email: 'ana@example.com', password: 'correct-horse' });
+  });
+
   it('shows the register screen with the wordmark and a single page heading', () => {
     renderAppAt('/register');
 
