@@ -18,6 +18,7 @@ export function RegisterPage() {
     const fieldErrors: FieldErrors = {};
     if (!name.trim()) fieldErrors.name = 'Name is required';
     if (!EMAIL_PATTERN.test(email.trim())) fieldErrors.email = 'Enter a valid email address';
+    if (String(form.get('password') ?? '').length < 8) fieldErrors.password = 'Password must be at least 8 characters';
     setErrors(fieldErrors);
   }
 
@@ -25,7 +26,7 @@ export function RegisterPage() {
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
       <TextField label="Name" name="name" autoComplete="name" error={errors.name} />
       <TextField label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
-      <PasswordField label="Password" name="password" autoComplete="new-password" />
+      <PasswordField label="Password" name="password" autoComplete="new-password" error={errors.password} />
       <Button type="submit">Create account</Button>
     </form>
   );
