@@ -41,4 +41,29 @@ describe('seed:admin script', () => {
 
     expect(rows).toEqual([{ email: 'admin@example.com', name: 'Asha Admin', role: 'admin' }]);
   }, 20_000);
+
+  it('the seed:admin script exits with a failure naming each missing variable and creates no account', async () => {
+    const isolatedCwd = await mkdtemp(join(tmpdir(), 'seed-admin-'));
+
+    const failure = await run(tsxBinary, [seedScript], {
+      cwd: isolatedCwd,
+      env: {
+        PATH: process.env.PATH,
+        DATABASE_URL: TEST_DATABASE_URL,
+        ADMIN_EMAIL: 'admin@example.com',
+      },
+    }).then(
+      () => ({ code: 0, stderr: '' }),
+      (error: { code: number; stderr: string }) => error,
+    );
+
+    const rows = await db.select({ id: users.id }).from(users);
+
+    expect({
+      exitedWithFailure: failure.code !== 0,
+      namesPassword: failure.stderr.includes('ADMIN_PASSWORD'),
+      namesName: failure.stderr.includes('ADMIN_NAME'),
+      accountCount: rows.length,
+    }).toEqual({ exitedWithFailure: true, namesPassword: true, namesName: true, accountCount: 0 });
+  }, 20_000);
 });
