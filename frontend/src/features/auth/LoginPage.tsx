@@ -17,6 +17,7 @@ function readCredentials(form: HTMLFormElement) {
 
 export function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { signIn } = useSession();
   const navigate = useNavigate();
 
@@ -24,12 +25,15 @@ export function LoginPage() {
     event.preventDefault();
     const credentials = readCredentials(event.currentTarget);
     setFormError(null);
+    setIsSubmitting(true);
     try {
       signIn(await login(credentials));
       navigate('/events', { replace: true });
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       setFormError(error.message);
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -39,7 +43,9 @@ export function LoginPage() {
       {formError && <Alert>{formError}</Alert>}
       <TextField label="Email" name="email" type="email" autoComplete="email" />
       <PasswordField label="Password" name="password" autoComplete="current-password" />
-      <Button type="submit">Sign in</Button>
+      <Button type="submit" disabled={isSubmitting}>
+        Sign in
+      </Button>
       <p className="text-sm text-text-muted">
         New here?{' '}
         <Link to="/register" className="text-primary underline">
