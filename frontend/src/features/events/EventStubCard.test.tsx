@@ -44,4 +44,16 @@ describe('EventStubCard', () => {
 
     expect(categoryChipFor(label)?.querySelector(`svg.${iconClass}`)).toBeInTheDocument();
   });
+
+  it.each<[string, number]>([
+    ['an available', 42],
+    ['a sold-out', 0],
+  ])('shows no ticket stepper and no Book button for %s event', (_label, seatsAvailable) => {
+    render(<EventStubCard event={{ ...rockNight, seatsAvailable }} />);
+
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByText(/book/i)).not.toBeInTheDocument();
+  });
 });
