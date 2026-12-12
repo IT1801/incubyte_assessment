@@ -146,4 +146,14 @@ describe('POST /api/auth/register', () => {
     const expiresAttribute = refreshCookieFrom(response)?.match(/Expires=([^;]+)/)?.[1] ?? '';
     expect(new Date(expiresAttribute)).toEqual(new Date(clock.now().getTime() + SEVEN_DAYS_MS));
   });
+
+  it('omits Secure from the refresh cookie when COOKIE_SECURE is false', async () => {
+    const insecureConfig = { ...config, COOKIE_SECURE: false };
+    const insecureApp = createApp({ db, clock, config: insecureConfig });
+
+    const response = await request(insecureApp).post('/api/auth/register').send(validRegistration);
+
+    expect(refreshCookieFrom(response)).toMatch(/^refresh_token=/);
+    expect(refreshCookieFrom(response)).not.toContain('Secure');
+  });
 });
