@@ -56,4 +56,13 @@ describe('EventStubCard', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByText(/book/i)).not.toBeInTheDocument();
   });
+
+  it("shows a 'Sold out' badge with an icon instead of seats left when no seats remain", () => {
+    render(<EventStubCard event={{ ...rockNight, seatsAvailable: 0 }} />);
+
+    expect(
+      screen.getByText('Sold out').querySelector('svg.lucide-ban[aria-hidden="true"]'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/seats left/i)).not.toBeInTheDocument();
+  });
 });
