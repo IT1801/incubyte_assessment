@@ -35,4 +35,18 @@ describe('app error responses', () => {
     expect(response.text).not.toMatch(/\s+at \S+ \(/);
     expect(logError).toHaveBeenCalledWith(expect.anything(), databaseFailure);
   });
+
+  it('rejects a malformed JSON body with 400 in the standard error shape', async () => {
+    const app = createApp({ db: {} as Db, clock, config });
+
+    const response = await request(app)
+      .post('/api/auth/register')
+      .set('Content-Type', 'application/json')
+      .send('{"name": "Ana", ');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: { code: 'MALFORMED_JSON', message: 'Request body must be valid JSON' },
+    });
+  });
 });
