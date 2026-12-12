@@ -96,4 +96,19 @@ describe('app routes', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 1, name: 'Sign in' })).not.toBeInTheDocument();
   });
+
+  it('sends a signed-in user who opens /register to the Events page', async () => {
+    server.use(http.post('/api/auth/login', () => HttpResponse.json(registeredSession)));
+    const user = userEvent.setup();
+    const router = renderAppAt('/login');
+    await signInThroughLoginPage(user);
+
+    await act(() => router.navigate('/register'));
+
+    expect(router.state.location.pathname).toBe('/events');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { level: 1, name: 'Create your account' }),
+    ).not.toBeInTheDocument();
+  });
 });
