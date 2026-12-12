@@ -119,4 +119,24 @@ describe('POST /api/auth/login', () => {
     expect(response.body.user.id).toBe(userId);
     expect(response.body.user.email).toBe('ana@example.com');
   });
+
+  it('never returns the password or its hash, on success or failure', async () => {
+    await registerUser();
+
+    const success = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'ana@example.com', password: 'correct-horse' });
+    const failure = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'ana@example.com', password: 'wrong-horse' });
+
+    for (const [response, sentPassword] of [
+      [success, 'correct-horse'],
+      [failure, 'wrong-horse'],
+    ] as const) {
+      expect(response.text).not.toContain(sentPassword);
+      expect(response.text).not.toMatch(/"password(Hash)?"\s*:/i);
+      expect(response.text).not.toMatch(/\$argon2/);
+    }
+  });
 });
