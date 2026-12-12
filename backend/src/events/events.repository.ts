@@ -10,6 +10,11 @@ export async function listUpcomingEvents(db: Db, now: Date) {
     .orderBy(asc(events.startsAt), asc(events.name));
 }
 
-export async function insertEvents(db: Db, rows: NewEvent[]) {
-  await db.insert(events).values(rows);
+export async function insertEventsSkippingExistingCodes(db: Db, rows: NewEvent[]) {
+  const added = await db
+    .insert(events)
+    .values(rows)
+    .onConflictDoNothing({ target: events.code })
+    .returning({ id: events.id });
+  return added.length;
 }
