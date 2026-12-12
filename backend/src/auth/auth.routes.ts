@@ -6,7 +6,7 @@ import { setRefreshCookie } from './refresh-cookie.js';
 
 const registerSchema = z.object({
   name: z.string().trim().min(1, 'Name is required'),
-  email: z.string(),
+  email: z.email('Enter a valid email address'),
   password: z.string(),
 });
 
