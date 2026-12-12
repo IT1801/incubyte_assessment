@@ -3,7 +3,7 @@ import type { Db } from '../db/client.js';
 import { ConflictError } from '../shared/errors.js';
 import { refreshTokens, users, USERS_EMAIL_UNIQUE_INDEX } from './auth.tables.js';
 
-type NewUser = { name: string; email: string; passwordHash: string; role?: 'user' | 'admin' };
+type NewUser = { name: string; email: string; passwordHash: string };
 type NewRefreshToken = { userId: string; tokenHash: string; expiresAt: Date };
 
 export async function insertUser(db: Db, newUser: NewUser) {
@@ -17,6 +17,13 @@ export async function insertUser(db: Db, newUser: NewUser) {
     });
   if (!user) throw new Error('User insert returned no row');
   return user;
+}
+
+export async function insertAdminIfAbsent(db: Db, newAdmin: NewUser): Promise<void> {
+  await db
+    .insert(users)
+    .values({ ...newAdmin, role: 'admin' })
+    .onConflictDoNothing();
 }
 
 export async function findUserByEmail(db: Db, email: string) {
