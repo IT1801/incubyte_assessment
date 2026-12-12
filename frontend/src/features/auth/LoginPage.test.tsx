@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router';
@@ -65,5 +65,32 @@ describe('LoginPage', () => {
     expect(alert).toHaveTextContent('Invalid email or password');
     expect(alert.compareDocumentPosition(screen.getByLabelText('Email')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('disables the Sign in button while the request is in flight and re-enables it when it fails', async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.post('/api/auth/login', async () => {
+        await held;
+        return HttpResponse.json(
+          { error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' } },
+          { status: 401 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    renderLoginPage();
+
+    await user.type(screen.getByLabelText('Email'), 'ana@example.com');
+    await user.type(screen.getByLabelText('Password'), 'wrong-horse');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled());
+    release();
+    await screen.findByRole('alert');
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
   });
 });
