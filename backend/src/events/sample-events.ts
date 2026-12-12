@@ -62,6 +62,15 @@ const SAMPLE_ENTRIES: readonly SampleEntry[] = [
     daysFromNow: 30,
   },
   {
+    code: 'IPL-OPENER',
+    name: 'IPL Season Opener',
+    venue: 'Wankhede Stadium, Mumbai',
+    category: 'sports',
+    priceMinor: 199900,
+    seatsAvailable: 0,
+    daysFromNow: 5,
+  },
+  {
     code: 'COMEDY-NIGHT',
     name: 'Stand-up Comedy Night',
     venue: 'Canvas Laugh Club, Mumbai',
