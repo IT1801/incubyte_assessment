@@ -10,7 +10,7 @@ function stringOrEmpty(value: unknown): string {
 
 export function returnPathFrom(state: unknown): string {
   if (!isRecord(state) || !isRecord(state.from)) return DEFAULT_RETURN_PATH;
-  const { pathname, search, hash } = state.from;
+  const { pathname, search } = state.from;
   if (typeof pathname !== 'string') return DEFAULT_RETURN_PATH;
-  return pathname + stringOrEmpty(search) + stringOrEmpty(hash);
+  return pathname + stringOrEmpty(search);
 }
