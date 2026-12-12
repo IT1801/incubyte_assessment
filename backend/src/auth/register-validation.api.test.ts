@@ -1,0 +1,38 @@
+import request from 'supertest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { resetDb, TEST_DATABASE_URL } from '../../test/db.js';
+import { createApp } from '../app.js';
+import { parseConfig } from '../config.js';
+import { createDb } from '../db/client.js';
+import { fixedClock } from '../shared/clock.js';
+
+const { db, pool } = createDb(TEST_DATABASE_URL);
+const config = parseConfig({ DATABASE_URL: TEST_DATABASE_URL, JWT_SECRET: 'test-secret-'.padEnd(32, 'x') });
+const app = createApp({ db, clock: fixedClock(new Date('2026-03-01T10:00:00Z')), config });
+
+const validRegistration = { name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' };
+
+beforeEach(async () => {
+  await resetDb(db);
+});
+
+afterAll(async () => {
+  await pool.end();
+});
+
+describe('POST /api/auth/register validation', () => {
+  it('rejects a blank name with 400 VALIDATION_FAILED and a name field error', async () => {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({ ...validRegistration, name: '   ' });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: {
+        code: 'VALIDATION_FAILED',
+        message: expect.any(String),
+        fields: { name: 'Name is required' },
+      },
+    });
+  });
+});
