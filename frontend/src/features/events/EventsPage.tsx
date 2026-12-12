@@ -1,5 +1,7 @@
 import { Ticket } from 'lucide-react';
 import { TicketStubSkeleton } from '../../ui/TicketStubSkeleton';
+import { EventStubCard } from './EventStubCard';
+import type { UpcomingEvent } from './types';
 import { useUpcomingEvents } from './useUpcomingEvents';
 
 const SKELETON_COUNT = 3;
@@ -10,8 +12,19 @@ export function EventsPage() {
   return (
     <>
       <h1 className="font-display text-3xl font-bold text-text">Events</h1>
-      {upcomingEvents.status === 'loading' ? <LoadingEvents /> : <NoUpcomingEvents />}
+      {upcomingEvents.status === 'loading' ? <LoadingEvents /> : <UpcomingEventList events={upcomingEvents.events} />}
     </>
+  );
+}
+
+function UpcomingEventList({ events }: { events: UpcomingEvent[] }) {
+  if (events.length === 0) return <NoUpcomingEvents />;
+  return (
+    <div className="grid grid-cols-1 gap-4 md:gap-6 xl:grid-cols-2">
+      {events.map((event) => (
+        <EventStubCard key={event.id} event={event} />
+      ))}
+    </div>
   );
 }
 

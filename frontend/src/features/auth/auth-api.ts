@@ -23,12 +23,16 @@ export function login(input: { email: string; password: string }): Promise<AuthS
   return postJson('/api/auth/login', input);
 }
 
-async function postJson<T>(url: string, body: unknown): Promise<T> {
-  const response = await fetch(url, {
+function postJson<T>(url: string, body: unknown): Promise<T> {
+  return requestJson(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-  }).catch(() => {
+  });
+}
+
+export async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
+  const response = await fetch(url, init).catch(() => {
     throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE);
   });
   if (!response.ok) throw await toApiError(response);
