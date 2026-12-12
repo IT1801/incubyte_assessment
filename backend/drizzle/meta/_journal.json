@@ -15,6 +15,13 @@
       "when": 1797095477018,
       "tag": "0001_create_refresh_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797096501539,
+      "tag": "0002_unique_user_email_ignoring_case",
+      "breakpoints": true
     }
   ]
 }

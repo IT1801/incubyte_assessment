@@ -16,3 +16,9 @@ export class ValidationError extends AppError {
     super(400, 'VALIDATION_FAILED', 'Some fields are invalid', fields);
   }
 }
+
+export class ConflictError extends AppError {
+  constructor(code: string, message: string, fields?: FieldErrors) {
+    super(409, code, message, fields);
+  }
+}
