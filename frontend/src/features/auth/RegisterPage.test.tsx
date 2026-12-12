@@ -19,6 +19,14 @@ function expectLabelAboveField(labelText: string) {
   expect(label.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 }
 
+async function submitRegistration(fields: { name?: string; email?: string; password?: string }) {
+  const user = userEvent.setup();
+  if (fields.name) await user.type(screen.getByLabelText('Name'), fields.name);
+  if (fields.email) await user.type(screen.getByLabelText('Email'), fields.email);
+  if (fields.password) await user.type(screen.getByLabelText('Password'), fields.password);
+  await user.click(screen.getByRole('button', { name: 'Create account' }));
+}
+
 describe('RegisterPage', () => {
   it('has visible Name, Email and Password labels placed above their fields', () => {
     renderRegisterPage();
@@ -39,5 +47,13 @@ describe('RegisterPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Hide password' }));
     expect(password).toHaveAttribute('type', 'password');
+  });
+
+  it('shows an inline error under Name when the name is blank', async () => {
+    renderRegisterPage();
+
+    await submitRegistration({ name: '   ', email: 'ana@example.com', password: 'correct-horse' });
+
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Name is required');
   });
 });
