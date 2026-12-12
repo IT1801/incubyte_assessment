@@ -9,7 +9,7 @@ current_phase: "Phase 1: slice loop"
 phase_spec: "docs/specs/event-ticket-booking-phase-1-spec.md — confirmed"
 architecture: "Modular monolith, feature folders — Node 24/TS/Express 5 + Drizzle + Postgres 17; Vite/React 19/Tailwind v4; Vitest; same-origin; slice order 0→1→2→5→3→4"
 tdd_plan: "not yet written"
-current_slice: "Slice 5 — coding (ping-pong TDD)"
+current_slice: "Slice 3 — coding (ping-pong TDD, one pair per AC)"
 ---
 
 # Bee State
@@ -34,7 +34,7 @@ docs/specs/event-ticket-booking-phase-1-spec.md — confirmed
 Modular monolith, feature folders — Node 24/TS/Express 5 + Drizzle + Postgres 17; Vite/React 19/Tailwind v4; Vitest; same-origin; slice order 0→1→2→5→3→4
 
 ## Current Slice
-Slice 5 — coding (ping-pong TDD)
+Slice 3 — coding (ping-pong TDD, one pair per AC)
 
 ## TDD Plan
 not yet written
@@ -51,6 +51,6 @@ Phase 6: pending
 Slice 0: done
 Slice 1: done
 Slice 2: done
-Slice 5: coding
-Slice 3: pending
+Slice 5: done
+Slice 3: coding
 Slice 4: pending
