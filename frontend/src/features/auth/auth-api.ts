@@ -1,6 +1,9 @@
 import type { RegistrationInput } from './register-validation';
 import type { ApiErrorBody, AuthSession } from './types';
 
+const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';
+const NETWORK_ERROR_MESSAGE = 'Could not reach the server. Check your connection and try again.';
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -17,12 +20,13 @@ export async function register(input: RegistrationInput): Promise<AuthSession> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
+  }).catch(() => {
+    throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE);
   });
   if (!response.ok) throw await toApiError(response);
   return response.json();
 }
 
-const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';
 
 async function toApiError(response: Response): Promise<ApiError> {
   const body = await response.json().catch(() => null);
