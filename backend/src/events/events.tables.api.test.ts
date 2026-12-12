@@ -13,12 +13,26 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  await resetDb(db);
   await pool.end();
 });
 
 describe('events table', () => {
   it('the database rejects an event with negative seats available', async () => {
     const insertOutcome = await createEvent(db, { seatsAvailable: -1 }).then(
+      () => 'inserted',
+      (error: unknown) => (error as { cause?: { code?: string } }).cause?.code,
+    );
+    const storedEvents = await db.select().from(events);
+
+    expect({ insertOutcome, storedEventCount: storedEvents.length }).toEqual({
+      insertOutcome: CHECK_VIOLATION,
+      storedEventCount: 0,
+    });
+  });
+
+  it('the database rejects an event with a negative price', async () => {
+    const insertOutcome = await createEvent(db, { priceMinor: -1 }).then(
       () => 'inserted',
       (error: unknown) => (error as { cause?: { code?: string } }).cause?.code,
     );
