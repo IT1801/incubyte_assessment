@@ -64,4 +64,23 @@ describe('POST /api/auth/register', () => {
 
     expect(response.status).toBe(201);
   });
+
+  it('rejects an email already registered in a different case with 409 EMAIL_TAKEN', async () => {
+    await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' });
+
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Ana Again', email: 'Ana@Example.com', password: 'another-horse' });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      error: {
+        code: 'EMAIL_TAKEN',
+        message: expect.any(String),
+        fields: { email: 'Email already registered' },
+      },
+    });
+  });
 });
