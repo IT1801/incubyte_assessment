@@ -1,6 +1,6 @@
 import { Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
-import { applyTheme, currentTheme, type Theme } from './theme';
+import { applyTheme, currentTheme, saveTheme, type Theme } from './theme';
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(currentTheme);
@@ -9,6 +9,7 @@ export function ThemeToggle() {
 
   function switchTheme() {
     applyTheme(nextTheme);
+    saveTheme(nextTheme);
     setTheme(nextTheme);
   }
 

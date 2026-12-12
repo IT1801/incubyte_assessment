@@ -6,7 +6,12 @@
     <title>Event Ticket Booking</title>
     <script>
       (function () {
-        var theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        var saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch (error) {}
+        var systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        var theme = saved === 'dark' || saved === 'light' ? saved : systemTheme;
         document.documentElement.classList.toggle('dark', theme === 'dark');
         document.documentElement.style.colorScheme = theme;
       })();
