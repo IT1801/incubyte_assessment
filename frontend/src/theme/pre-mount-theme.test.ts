@@ -19,6 +19,7 @@ function stubSystemPreference(theme: 'light' | 'dark') {
 
 beforeEach(() => {
   document.documentElement.className = '';
+  document.documentElement.style.colorScheme = '';
   localStorage.clear();
   vi.unstubAllGlobals();
 });
@@ -30,6 +31,16 @@ describe('pre-mount theme script in index.html', () => {
     runPreMountThemeScript();
 
     expect(document.documentElement).toHaveClass('dark');
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+  });
+
+  it('stays light on the first visit when the system prefers light', () => {
+    stubSystemPreference('light');
+
+    runPreMountThemeScript();
+
+    expect(document.documentElement).not.toHaveClass('dark');
+    expect(document.documentElement.style.colorScheme).toBe('light');
   });
 
   it('keeps the theme chosen with the toggle across a reload, over the system preference', async () => {
@@ -39,9 +50,12 @@ describe('pre-mount theme script in index.html', () => {
     render(createElement(ThemeToggle));
 
     await user.click(screen.getByRole('button', { name: 'Switch to light theme' }));
+    expect(document.documentElement.style.colorScheme).toBe('light');
     document.documentElement.className = '';
+    document.documentElement.style.colorScheme = '';
     runPreMountThemeScript();
 
     expect(document.documentElement).not.toHaveClass('dark');
+    expect(document.documentElement.style.colorScheme).toBe('light');
   });
 });
