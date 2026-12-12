@@ -7,6 +7,7 @@ import { parseConfig } from '../config.js';
 import { createDb } from '../db/client.js';
 import { fixedClock } from '../shared/clock.js';
 import { seedAdmin } from './admin-seed.js';
+import { users } from './auth.tables.js';
 
 const { db, pool } = createDb(TEST_DATABASE_URL);
 const config = parseConfig({ DATABASE_URL: TEST_DATABASE_URL, JWT_SECRET: 'test-secret-'.padEnd(32, 'x') });
@@ -38,5 +39,14 @@ describe('seedAdmin', () => {
       role: 'admin',
     });
     expect(decodeJwt(response.body.accessToken).role).toBe('admin');
+  });
+
+  it('creates no second account when run again', async () => {
+    await seedAdmin(db, adminEnv);
+    await seedAdmin(db, adminEnv);
+
+    const rows = await db.select({ email: users.email, role: users.role }).from(users);
+
+    expect(rows).toEqual([{ email: 'admin@example.com', role: 'admin' }]);
   });
 });
