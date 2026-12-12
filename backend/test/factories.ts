@@ -19,5 +19,6 @@ export async function createEvent(db: Db, overrides: Partial<NewEvent> = {}) {
       ...overrides,
     })
     .returning();
+  if (!event) throw new Error('Event insert returned no row');
   return event;
 }
