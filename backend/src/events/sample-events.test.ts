@@ -23,4 +23,10 @@ describe('buildSampleEvents', () => {
 
     expect(past).toHaveLength(1);
   });
+
+  it('includes exactly one sold-out event, and it is upcoming', () => {
+    const soldOut = buildSampleEvents(now).filter((event) => event.seatsAvailable === 0);
+
+    expect(soldOut.map((event) => event.startsAt > now)).toEqual([true]);
+  });
 });
