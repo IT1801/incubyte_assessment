@@ -80,4 +80,27 @@ describe('seedAdmin', () => {
       userCount: 1,
     });
   });
+
+  it('stops with an error naming each missing variable and changes no accounts', async () => {
+    await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Ana Silva', email: 'admin@example.com', password: 'old-password-123' });
+
+    const failure = seedAdmin(db, { ADMIN_EMAIL: 'admin@example.com' });
+
+    await expect(failure).rejects.toThrow(/ADMIN_PASSWORD/);
+    await expect(failure).rejects.toThrow(/ADMIN_NAME/);
+    const message = await failure.catch((error: Error) => error.message);
+    expect(message).not.toContain('ADMIN_EMAIL');
+
+    const rows = await db.select({ role: users.role }).from(users);
+    const oldPasswordLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'admin@example.com', password: 'old-password-123' });
+
+    expect({ rows, oldPasswordStatus: oldPasswordLogin.status }).toEqual({
+      rows: [{ role: 'user' }],
+      oldPasswordStatus: 200,
+    });
+  });
 });
