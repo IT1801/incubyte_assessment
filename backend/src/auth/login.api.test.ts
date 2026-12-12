@@ -7,7 +7,7 @@ import { resetDb, TEST_DATABASE_URL } from '../../test/db.js';
 import { createApp } from '../app.js';
 import { parseConfig } from '../config.js';
 import { createDb } from '../db/client.js';
-import { refreshTokens } from './auth.tables.js';
+import { refreshTokens, users } from './auth.tables.js';
 import { fixedClock } from '../shared/clock.js';
 
 const { db, pool } = createDb(TEST_DATABASE_URL);
@@ -152,5 +152,27 @@ describe('POST /api/auth/login', () => {
       },
     });
     expect(refreshCookieFrom(response)).toBeUndefined();
+  });
+
+  it('lets a registered user log in after the backend restarts', async () => {
+    const before = createDb(TEST_DATABASE_URL);
+    try {
+      await request(createApp({ db: before.db, clock, config })).post('/api/auth/register').send(registeredUser);
+    } finally {
+      await before.pool.end();
+    }
+
+    const after = createDb(TEST_DATABASE_URL);
+    try {
+      const response = await request(createApp({ db: after.db, clock, config }))
+        .post('/api/auth/login')
+        .send({ email: 'ana@example.com', password: 'correct-horse' });
+
+      expect(response.status).toBe(200);
+      expect(response.body.user.email).toBe('ana@example.com');
+      expect(await after.db.select({ email: users.email }).from(users)).toEqual([{ email: 'ana@example.com' }]);
+    } finally {
+      await after.pool.end();
+    }
   });
 });
