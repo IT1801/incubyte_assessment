@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import { server } from '../../test/msw-server';
 import { RegisterPage } from './RegisterPage';
 
 function renderRegisterPage() {
@@ -83,5 +85,28 @@ describe('RegisterPage', () => {
     expect(screen.getByLabelText('Email')).not.toHaveAttribute('aria-invalid', 'true');
     const error = screen.getByText('Name is required');
     expect(error.closest('[id]')?.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+  });
+
+  it('shows "Email already registered" under Email when the API reports the email is taken', async () => {
+    server.use(
+      http.post('/api/auth/register', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'EMAIL_TAKEN',
+              message: 'Email already registered',
+              fields: { email: 'Email already registered' },
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderRegisterPage();
+
+    await submitRegistration({ name: 'Ana Silva', email: 'Ana@Example.com', password: 'correct-horse' });
+
+    expect(await screen.findByText('Email already registered')).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Email already registered');
   });
 });
