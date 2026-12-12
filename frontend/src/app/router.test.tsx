@@ -1,0 +1,34 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { server } from '../test/msw-server';
+import { routes } from './router';
+
+const registeredSession = {
+  accessToken: 'access-token',
+  user: { id: 'user-1', name: 'Ana Silva', email: 'ana@example.com', role: 'user' },
+};
+
+function renderAppAt(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+describe('app routes', () => {
+  it('registering with valid details signs the user in and lands on the Events page', async () => {
+    server.use(http.post('/api/auth/register', () => HttpResponse.json(registeredSession, { status: 201 })));
+    const user = userEvent.setup();
+    const router = renderAppAt('/register');
+
+    await user.type(screen.getByLabelText('Name'), 'Ana Silva');
+    await user.type(screen.getByLabelText('Email'), 'ana@example.com');
+    await user.type(screen.getByLabelText('Password'), 'correct-horse');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/events');
+  });
+});
