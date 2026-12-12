@@ -7,5 +7,5 @@ export async function listUpcomingEvents(db: Db, now: Date) {
     .select()
     .from(events)
     .where(gt(events.startsAt, now))
-    .orderBy(asc(events.startsAt));
+    .orderBy(asc(events.startsAt), asc(events.name));
 }
