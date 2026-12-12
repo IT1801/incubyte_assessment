@@ -34,4 +34,17 @@ describe('POST /api/auth/register', () => {
       role: 'user',
     });
   });
+
+  it('sets the refresh-token cookie as HttpOnly, Secure, SameSite=Strict and scoped to /api/auth', async () => {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' });
+
+    const refreshCookie = response.get('Set-Cookie')?.find((cookie) => cookie.startsWith('refresh_token='));
+    expect(refreshCookie).toMatch(/^refresh_token=[^;]+;/);
+    expect(refreshCookie).toContain('HttpOnly');
+    expect(refreshCookie).toContain('Secure');
+    expect(refreshCookie).toContain('SameSite=Strict');
+    expect(refreshCookie).toContain('Path=/api/auth');
+  });
 });
