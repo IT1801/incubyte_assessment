@@ -5,6 +5,8 @@ import { TextField } from '../../ui/TextField';
 
 type FieldErrors = Partial<Record<'name' | 'email' | 'password', string>>;
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function RegisterPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
 
@@ -12,13 +14,17 @@ export function RegisterPage() {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const name = String(form.get('name') ?? '');
-    setErrors(name.trim() ? {} : { name: 'Name is required' });
+    const email = String(form.get('email') ?? '');
+    const fieldErrors: FieldErrors = {};
+    if (!name.trim()) fieldErrors.name = 'Name is required';
+    if (!EMAIL_PATTERN.test(email.trim())) fieldErrors.email = 'Enter a valid email address';
+    setErrors(fieldErrors);
   }
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
       <TextField label="Name" name="name" autoComplete="name" error={errors.name} />
-      <TextField label="Email" name="email" type="email" autoComplete="email" />
+      <TextField label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
       <PasswordField label="Password" name="password" autoComplete="new-password" />
       <Button type="submit">Create account</Button>
     </form>
