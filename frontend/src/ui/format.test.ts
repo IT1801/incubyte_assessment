@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPrice } from './format';
+import { formatEventDate, formatPrice } from './format';
 
 describe('formatPrice', () => {
   it('shows rupees with the ₹ sign and two decimals', () => {
@@ -8,5 +8,13 @@ describe('formatPrice', () => {
 
   it('groups digits the Indian way and keeps two decimals for whole rupees', () => {
     expect(formatPrice(150000)).toBe('₹1,50,000.00');
+  });
+});
+
+describe('formatEventDate', () => {
+  it('shows weekday, day, month, year and 24-hour time separated by a middle dot', () => {
+    const startsAt = new Date(2026, 2, 14, 19, 30).toISOString();
+
+    expect(formatEventDate(startsAt)).toBe('Sat, 14 Mar 2026 · 19:30');
   });
 });
