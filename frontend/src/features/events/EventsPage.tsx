@@ -1,4 +1,5 @@
 import { Ticket } from 'lucide-react';
+import { Alert } from '../../ui/Alert';
 import { TicketStubSkeleton } from '../../ui/TicketStubSkeleton';
 import { EventStubCard } from './EventStubCard';
 import type { UpcomingEvent } from './types';
@@ -12,8 +13,37 @@ export function EventsPage() {
   return (
     <>
       <h1 className="font-display text-3xl font-bold text-text">Events</h1>
-      {upcomingEvents.status === 'loading' ? <LoadingEvents /> : <UpcomingEventList events={upcomingEvents.events} />}
+      <UpcomingEventsContent upcomingEvents={upcomingEvents} />
     </>
+  );
+}
+
+function UpcomingEventsContent({ upcomingEvents }: { upcomingEvents: ReturnType<typeof useUpcomingEvents> }) {
+  switch (upcomingEvents.status) {
+    case 'loading':
+      return <LoadingEvents />;
+    case 'error':
+      return <EventsLoadError onRetry={upcomingEvents.reload} />;
+    case 'loaded':
+      return <UpcomingEventList events={upcomingEvents.events} />;
+  }
+}
+
+function EventsLoadError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <Alert
+      action={
+        <button
+          type="button"
+          onClick={onRetry}
+          className="h-9 rounded-full border border-error px-4 font-medium text-error transition-colors duration-150 ease-out hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
+          Try again
+        </button>
+      }
+    >
+      Could not load events.
+    </Alert>
   );
 }
 
