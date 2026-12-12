@@ -64,6 +64,21 @@ describe('GET /api/events', () => {
     });
   });
 
+  it('returns only events starting strictly after now, excluding past events and one starting exactly now', async () => {
+    const now = clock.now().getTime();
+    await createEvent(db, { code: 'PAST-2026', name: 'Yesterday Gig', startsAt: new Date(now - 24 * 60 * 60 * 1000) });
+    await createEvent(db, { code: 'NOW-2026', name: 'Right Now Show', startsAt: new Date(now) });
+    await createEvent(db, { code: 'SOON-2026', name: 'One Second Later', startsAt: new Date(now + 1000) });
+    const accessToken = await signedInAccessToken();
+
+    const response = await request(app).get('/api/events').set('Authorization', `Bearer ${accessToken}`);
+
+    expect({ status: response.status, codes: response.body.map((event: { code: string }) => event.code) }).toEqual({
+      status: 200,
+      codes: ['SOON-2026'],
+    });
+  });
+
   it('rejects a request without an access token with 401 SESSION_EXPIRED', async () => {
     const response = await request(app).get('/api/events');
 
