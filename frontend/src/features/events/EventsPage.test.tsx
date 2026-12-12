@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -7,17 +7,19 @@ import { renderSignedIn } from '../../test/render-signed-in';
 import { EventsPage } from './EventsPage';
 import type { UpcomingEvent } from './types';
 
+const zetaFest: UpcomingEvent = {
+  id: 'event-1',
+  code: 'ZF-001',
+  name: 'Zeta Fest',
+  venue: 'Harbour Arena',
+  category: 'concert',
+  startsAt: '2027-01-10T19:00:00.000Z',
+  price: 45,
+  seatsAvailable: 120,
+};
+
 const upcomingEventsSoonestFirst: UpcomingEvent[] = [
-  {
-    id: 'event-1',
-    code: 'ZF-001',
-    name: 'Zeta Fest',
-    venue: 'Harbour Arena',
-    category: 'concert',
-    startsAt: '2027-01-10T19:00:00.000Z',
-    price: 45,
-    seatsAvailable: 120,
-  },
+  zetaFest,
   {
     id: 'event-2',
     code: 'AE-002',
@@ -90,7 +92,7 @@ describe('EventsPage', () => {
             { status: 500 },
           );
         }
-        return HttpResponse.json([upcomingEventsSoonestFirst[0]]);
+        return HttpResponse.json([zetaFest]);
       }),
     );
     const user = userEvent.setup();
@@ -106,7 +108,7 @@ describe('EventsPage', () => {
 
     await user.click(tryAgain);
 
-    expect(await screen.findByRole('article', { name: upcomingEventsSoonestFirst[0].name })).toBeInTheDocument();
+    expect(await screen.findByRole('article', { name: zetaFest.name })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(requestCount).toBe(2);
   });
