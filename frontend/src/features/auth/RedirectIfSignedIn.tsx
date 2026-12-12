@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { returnPathFrom } from './LoginPage';
+import { returnPathFrom } from './return-path';
 import { useSession } from './SessionProvider';
 
 export function RedirectIfSignedIn() {

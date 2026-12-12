@@ -5,6 +5,7 @@ import { Button } from '../../ui/Button';
 import { PasswordField } from '../../ui/PasswordField';
 import { TextField } from '../../ui/TextField';
 import { ApiError, login } from './auth-api';
+import { returnPathFrom } from './return-path';
 import { useSession } from './SessionProvider';
 
 function readCredentials(form: HTMLFormElement) {
@@ -13,23 +14,6 @@ function readCredentials(form: HTMLFormElement) {
     email: String(data.get('email') ?? ''),
     password: String(data.get('password') ?? ''),
   };
-}
-
-const DEFAULT_RETURN_PATH = '/events';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function stringOrEmpty(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
-
-export function returnPathFrom(state: unknown): string {
-  if (!isRecord(state) || !isRecord(state.from)) return DEFAULT_RETURN_PATH;
-  const { pathname, search, hash } = state.from;
-  if (typeof pathname !== 'string') return DEFAULT_RETURN_PATH;
-  return pathname + stringOrEmpty(search) + stringOrEmpty(hash);
 }
 
 export function LoginPage() {
