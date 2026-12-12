@@ -31,15 +31,15 @@ export const routes: RouteObject[] = [
               </AuthLayout>
             ),
           },
+          {
+            path: '/register',
+            element: (
+              <AuthLayout>
+                <RegisterPage />
+              </AuthLayout>
+            ),
+          },
         ],
-      },
-      {
-        path: '/register',
-        element: (
-          <AuthLayout>
-            <RegisterPage />
-          </AuthLayout>
-        ),
       },
       {
         element: <RequireAuth />,
