@@ -25,20 +25,22 @@ afterAll(async () => {
   await pool.end();
 });
 
-async function runSeed(): Promise<number> {
+type SeedOutcome = { code: number; stderr: string };
+
+const envWithDatabaseUrl = {
+  PATH: process.env.PATH,
+  DATABASE_URL: TEST_DATABASE_URL,
+};
+
+async function runSeed(env: NodeJS.ProcessEnv = envWithDatabaseUrl): Promise<SeedOutcome> {
   const isolatedCwd = await mkdtemp(join(tmpdir(), 'seed-events-'));
-  try {
-    await run(tsxBinary, [seedScript], {
-      cwd: isolatedCwd,
-      env: {
-        PATH: process.env.PATH,
-        DATABASE_URL: TEST_DATABASE_URL,
-      },
-    });
-    return 0;
-  } catch (error) {
-    return (error as { code?: number }).code ?? 1;
-  }
+  return run(tsxBinary, [seedScript], { cwd: isolatedCwd, env }).then(
+    () => ({ code: 0, stderr: '' }),
+    (error: { code?: number; stderr?: string }) => ({
+      code: error.code ?? 1,
+      stderr: error.stderr ?? '',
+    }),
+  );
 }
 
 describe('seed:events script', () => {
@@ -60,7 +62,7 @@ describe('seed:events script', () => {
     if (!existingCode) throw new Error('Expected at least one sample event');
     await createEvent(db, { code: existingCode, name: 'Existing Show' });
 
-    const exitCodes = [await runSeed(), await runSeed()];
+    const exitCodes = [(await runSeed()).code, (await runSeed()).code];
 
     const rows = await db
       .select({ code: events.code, name: events.name })
@@ -77,4 +79,13 @@ describe('seed:events script', () => {
       existingName: 'Existing Show',
     });
   }, 30_000);
+
+  it('the seed:events script exits with a failure naming DATABASE_URL when it is not set', async () => {
+    const failure = await runSeed({ PATH: process.env.PATH });
+
+    expect({
+      exitedWithFailure: failure.code !== 0,
+      namesDatabaseUrl: failure.stderr.includes('DATABASE_URL'),
+    }).toEqual({ exitedWithFailure: true, namesDatabaseUrl: true });
+  }, 20_000);
 });
