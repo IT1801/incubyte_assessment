@@ -72,4 +72,16 @@ describe('RegisterPage', () => {
 
     expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('Password must be at least 8 characters');
   });
+
+  it('marks a field with an error as invalid and shows the error with an icon and text', async () => {
+    renderRegisterPage();
+
+    await submitRegistration({ name: '   ', email: 'ana@example.com', password: 'correct-horse' });
+
+    const name = screen.getByLabelText('Name');
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Email')).not.toHaveAttribute('aria-invalid', 'true');
+    const error = screen.getByText('Name is required');
+    expect(error.closest('[id]')?.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+  });
 });
