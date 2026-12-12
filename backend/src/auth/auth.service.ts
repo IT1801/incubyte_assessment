@@ -1,9 +1,10 @@
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import type { Clock } from '../shared/clock.js';
+import { UnauthorizedError } from '../shared/errors.js';
 import { issueAccessToken } from './access-tokens.js';
 import { findUserByEmail, insertRefreshToken, insertUser } from './auth.repository.js';
-import { hashPassword } from './passwords.js';
+import { hashPassword, verifyPassword } from './passwords.js';
 import { generateRefreshToken, hashRefreshToken, refreshTokenExpiry } from './refresh-tokens.js';
 
 export type AuthDeps = { db: Db; clock: Clock; config: Config };
@@ -28,8 +29,12 @@ export async function register({ db, clock, config }: AuthDeps, input: RegisterI
 }
 
 export async function login({ db, clock, config }: AuthDeps, input: LoginInput) {
-  const user = await findUserByEmail(db, input.email);
-  if (!user) throw new Error('User not found');
+  const found = await findUserByEmail(db, input.email);
+  if (!found) throw new Error('User not found');
+  const { passwordHash, ...user } = found;
+  if (!(await verifyPassword(passwordHash, input.password))) {
+    throw new UnauthorizedError('INVALID_CREDENTIALS', 'Invalid email or password');
+  }
   const accessToken = await issueAccessToken({ userId: user.id, role: user.role }, config.JWT_SECRET, clock);
   return { accessToken, user };
 }
