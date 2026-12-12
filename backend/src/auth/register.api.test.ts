@@ -1,0 +1,37 @@
+import request from 'supertest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { resetDb, TEST_DATABASE_URL } from '../../test/db.js';
+import { createApp } from '../app.js';
+import { parseConfig } from '../config.js';
+import { createDb } from '../db/client.js';
+import { fixedClock } from '../shared/clock.js';
+
+const { db, pool } = createDb(TEST_DATABASE_URL);
+const config = parseConfig({ DATABASE_URL: TEST_DATABASE_URL, JWT_SECRET: 'test-secret-'.padEnd(32, 'x') });
+const clock = fixedClock(new Date('2026-03-01T10:00:00Z'));
+const app = createApp({ db, clock, config });
+
+beforeEach(async () => {
+  await resetDb(db);
+});
+
+afterAll(async () => {
+  await pool.end();
+});
+
+describe('POST /api/auth/register', () => {
+  it('returns 201 with an access token and the new user', async () => {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' });
+
+    expect(response.status).toBe(201);
+    expect(response.body.accessToken).toEqual(expect.any(String));
+    expect(response.body.user).toEqual({
+      id: expect.any(String),
+      name: 'Ana Silva',
+      email: 'ana@example.com',
+      role: 'user',
+    });
+  });
+});
