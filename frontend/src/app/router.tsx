@@ -1,6 +1,7 @@
 import { Navigate, Outlet, type RouteObject } from 'react-router';
 import { AuthLayout } from '../features/auth/AuthLayout';
 import { LoginPage } from '../features/auth/LoginPage';
+import { RedirectIfSignedIn } from '../features/auth/RedirectIfSignedIn';
 import { RegisterPage } from '../features/auth/RegisterPage';
 import { RequireAuth } from '../features/auth/RequireAuth';
 import { SessionProvider } from '../features/auth/SessionProvider';
@@ -20,12 +21,17 @@ export const routes: RouteObject[] = [
     element: <SessionRoot />,
     children: [
       {
-        path: '/login',
-        element: (
-          <AuthLayout>
-            <LoginPage />
-          </AuthLayout>
-        ),
+        element: <RedirectIfSignedIn />,
+        children: [
+          {
+            path: '/login',
+            element: (
+              <AuthLayout>
+                <LoginPage />
+              </AuthLayout>
+            ),
+          },
+        ],
       },
       {
         path: '/register',
