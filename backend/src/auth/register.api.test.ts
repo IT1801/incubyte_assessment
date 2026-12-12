@@ -56,4 +56,12 @@ describe('POST /api/auth/register', () => {
     expect(response.status).toBe(201);
     expect(response.body.user.role).toBe('user');
   });
+
+  it('accepts a password of exactly 8 characters', async () => {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Ana Silva', email: 'ana@example.com', password: '12345678' });
+
+    expect(response.status).toBe(201);
+  });
 });
