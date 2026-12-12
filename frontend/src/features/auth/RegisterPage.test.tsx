@@ -137,4 +137,10 @@ describe('RegisterPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server. Check your connection and try again.');
   });
+
+  it('links back to the login screen', () => {
+    renderRegisterPage();
+
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+  });
 });
