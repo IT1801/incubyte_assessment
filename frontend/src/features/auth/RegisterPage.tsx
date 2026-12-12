@@ -38,6 +38,7 @@ export function RegisterPage() {
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <h1 className="font-display text-3xl font-bold">Create your account</h1>
       <TextField label="Name" name="name" autoComplete="name" error={errors.name} />
       <TextField label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
       <PasswordField label="Password" name="password" autoComplete="new-password" error={errors.password} />
