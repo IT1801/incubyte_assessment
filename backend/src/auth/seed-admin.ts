@@ -4,7 +4,12 @@ import { seedAdmin } from './admin-seed.js';
 
 config({ quiet: true });
 
-const { db, pool } = createDb(process.env.DATABASE_URL ?? '');
+const databaseUrl = process.env.DATABASE_URL;
+if (databaseUrl === undefined || databaseUrl.trim() === '') {
+  throw new Error('Missing database setting: DATABASE_URL');
+}
+
+const { db, pool } = createDb(databaseUrl);
 
 try {
   await seedAdmin(db, process.env);
