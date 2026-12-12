@@ -30,13 +30,15 @@ export function AppShell() {
             {user && (
               <span className="flex items-center gap-2">
                 <span className="text-sm font-medium">{user.name}</span>
-                <span
-                  data-testid="admin-badge"
-                  className="inline-flex items-center gap-1 rounded-full bg-info-bg px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-info"
-                >
-                  <ShieldCheck size={14} aria-hidden="true" />
-                  Admin
-                </span>
+                {user.role === 'admin' && (
+                  <span
+                    data-testid="admin-badge"
+                    className="inline-flex items-center gap-1 rounded-full bg-info-bg px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-info"
+                  >
+                    <ShieldCheck size={14} aria-hidden="true" />
+                    Admin
+                  </span>
+                )}
               </span>
             )}
             <ThemeToggle />
