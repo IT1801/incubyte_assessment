@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { eq } from 'drizzle-orm';
 import { decodeJwt } from 'jose';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
@@ -5,6 +7,7 @@ import { resetDb, TEST_DATABASE_URL } from '../../test/db.js';
 import { createApp } from '../app.js';
 import { parseConfig } from '../config.js';
 import { createDb } from '../db/client.js';
+import { refreshTokens } from './auth.tables.js';
 import { fixedClock } from '../shared/clock.js';
 
 const { db, pool } = createDb(TEST_DATABASE_URL);
@@ -12,10 +15,20 @@ const config = parseConfig({ DATABASE_URL: TEST_DATABASE_URL, JWT_SECRET: 'test-
 const clock = fixedClock(new Date('2026-03-01T10:00:00Z'));
 const app = createApp({ db, clock, config });
 const registeredUser = { name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' };
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 async function registerUser(): Promise<string> {
   const response = await request(app).post('/api/auth/register').send(registeredUser);
   return response.body.user.id;
+}
+
+function refreshCookieFrom(response: request.Response): string | undefined {
+  return response.get('Set-Cookie')?.find((cookie) => cookie.startsWith('refresh_token='));
+}
+
+function refreshTokenValueFrom(response: request.Response): string {
+  const [nameAndValue = ''] = refreshCookieFrom(response)?.split(';') ?? [];
+  return decodeURIComponent(nameAndValue.slice('refresh_token='.length));
 }
 
 beforeEach(async () => {
@@ -72,5 +85,26 @@ describe('POST /api/auth/login', () => {
     });
     const cookies = response.get('Set-Cookie') ?? [];
     expect(cookies.some((cookie) => cookie.startsWith('refresh_token='))).toBe(false);
+  });
+
+  it('starts a new session: sets the refresh cookie and stores its SHA-256 hash for the user, expiring in 7 days', async () => {
+    const userId = await registerUser();
+
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'ana@example.com', password: 'correct-horse' });
+
+    const cookie = refreshCookieFrom(response);
+    expect(cookie).toMatch(/^refresh_token=[^;]+;/);
+    expect(cookie).toContain('HttpOnly');
+    expect(cookie).toContain('Secure');
+    expect(cookie).toContain('SameSite=Strict');
+    expect(cookie).toContain('Path=/api/auth');
+    const tokenHash = createHash('sha256').update(refreshTokenValueFrom(response)).digest('hex');
+    const sessionTokens = await db.select().from(refreshTokens).where(eq(refreshTokens.tokenHash, tokenHash));
+    expect(sessionTokens).toHaveLength(1);
+    expect(sessionTokens[0]?.userId).toBe(userId);
+    expect(sessionTokens[0]?.expiresAt).toEqual(new Date(clock.now().getTime() + SEVEN_DAYS_MS));
+    expect(await db.select().from(refreshTokens)).toHaveLength(2);
   });
 });
