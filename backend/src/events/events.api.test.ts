@@ -1,0 +1,37 @@
+import request from 'supertest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { resetDb, TEST_DATABASE_URL } from '../../test/db.js';
+import { createApp } from '../app.js';
+import { parseConfig } from '../config.js';
+import { createDb } from '../db/client.js';
+import { fixedClock } from '../shared/clock.js';
+
+const { db, pool } = createDb(TEST_DATABASE_URL);
+const config = parseConfig({ DATABASE_URL: TEST_DATABASE_URL, JWT_SECRET: 'test-secret-'.padEnd(32, 'x') });
+const clock = fixedClock(new Date('2026-03-01T10:00:00Z'));
+const app = createApp({ db, clock, config });
+
+async function signedInAccessToken(): Promise<string> {
+  const response = await request(app)
+    .post('/api/auth/register')
+    .send({ name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' });
+  return response.body.accessToken;
+}
+
+beforeEach(async () => {
+  await resetDb(db);
+});
+
+afterAll(async () => {
+  await pool.end();
+});
+
+describe('GET /api/events', () => {
+  it('returns 200 with an empty list to a signed-in user when there are no events', async () => {
+    const accessToken = await signedInAccessToken();
+
+    const response = await request(app).get('/api/events').set('Authorization', `Bearer ${accessToken}`);
+
+    expect({ status: response.status, body: response.body }).toEqual({ status: 200, body: [] });
+  });
+});
