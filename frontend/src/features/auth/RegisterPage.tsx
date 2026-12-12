@@ -2,24 +2,23 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '../../ui/Button';
 import { PasswordField } from '../../ui/PasswordField';
 import { TextField } from '../../ui/TextField';
+import { validateRegistration, type RegistrationErrors, type RegistrationInput } from './register-validation';
 
-type FieldErrors = Partial<Record<'name' | 'email' | 'password', string>>;
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function readRegistration(form: HTMLFormElement): RegistrationInput {
+  const data = new FormData(form);
+  return {
+    name: String(data.get('name') ?? ''),
+    email: String(data.get('email') ?? ''),
+    password: String(data.get('password') ?? ''),
+  };
+}
 
 export function RegisterPage() {
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const [errors, setErrors] = useState<RegistrationErrors>({});
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const name = String(form.get('name') ?? '');
-    const email = String(form.get('email') ?? '');
-    const fieldErrors: FieldErrors = {};
-    if (!name.trim()) fieldErrors.name = 'Name is required';
-    if (!EMAIL_PATTERN.test(email.trim())) fieldErrors.email = 'Enter a valid email address';
-    if (String(form.get('password') ?? '').length < 8) fieldErrors.password = 'Password must be at least 8 characters';
-    setErrors(fieldErrors);
+    setErrors(validateRegistration(readRegistration(event.currentTarget)));
   }
 
   return (
