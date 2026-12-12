@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { Calendar, MapPin } from 'lucide-react';
 import { CategoryChip } from '../../ui/CategoryChip';
-import { StatusBadge } from '../../ui/StatusBadge';
+import { SeatsLeftBadge, SoldOutBadge } from '../../ui/StatusBadge';
 import { TicketStub } from '../../ui/TicketStub';
 import { formatEventDate, formatPrice } from '../../ui/format';
 import type { UpcomingEvent } from './types';
@@ -34,7 +34,11 @@ export function EventStubCard({ event }: { event: UpcomingEvent }) {
           <p className="font-display text-2xl font-semibold text-text tabular-nums">
             {formatPrice(event.price)}
           </p>
-          <StatusBadge seatsLeft={event.seatsAvailable} />
+          {event.seatsAvailable === 0 ? (
+            <SoldOutBadge />
+          ) : (
+            <SeatsLeftBadge seatsLeft={event.seatsAvailable} />
+          )}
         </>
       }
     />
