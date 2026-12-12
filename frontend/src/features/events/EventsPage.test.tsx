@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../test/msw-server';
 import { renderSignedIn } from '../../test/render-signed-in';
@@ -84,7 +84,7 @@ describe('EventsPage', () => {
   it('shows an alert with a Try again button when loading fails, and Try again reloads the list', async () => {
     let requestCount = 0;
     server.use(
-      http.get('/api/events', () => {
+      http.get('/api/events', async () => {
         requestCount += 1;
         if (requestCount === 1) {
           return HttpResponse.json(
@@ -92,6 +92,7 @@ describe('EventsPage', () => {
             { status: 500 },
           );
         }
+        await delay(50);
         return HttpResponse.json([zetaFest]);
       }),
     );
@@ -108,6 +109,9 @@ describe('EventsPage', () => {
 
     await user.click(tryAgain);
 
+    expect(screen.getByRole('status')).toHaveTextContent('Loading events…');
+    expect(screen.getAllByTestId('ticket-stub-skeleton').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(await screen.findByRole('article', { name: zetaFest.name })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(requestCount).toBe(2);
