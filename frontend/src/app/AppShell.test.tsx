@@ -17,10 +17,10 @@ function SignedInAs({ session }: { session: AuthSession }) {
   return null;
 }
 
-function renderSignedInShell() {
+function renderSignedInShell(signedInSession: AuthSession = session) {
   render(
     <SessionProvider>
-      <SignedInAs session={session} />
+      <SignedInAs session={signedInSession} />
       <MemoryRouter initialEntries={['/events']}>
         <AppShell />
       </MemoryRouter>
@@ -48,5 +48,19 @@ describe('AppShell', () => {
     const targetId = skipLink?.getAttribute('href')?.replace('#', '') ?? '';
     expect(screen.getByRole('main')).toHaveAttribute('id', targetId);
     expect(targetId).not.toBe('');
+  });
+
+  it('shows an "Admin" badge with an icon next to the name of an admin', async () => {
+    renderSignedInShell({
+      accessToken: 'access-token',
+      user: { id: 'admin-1', name: 'Asha Admin', email: 'admin@example.com', role: 'admin' },
+    });
+
+    const header = screen.getByRole('banner');
+    const name = await within(header).findByText('Asha Admin');
+    const badge = within(header).getByTestId('admin-badge');
+    expect(badge).toHaveTextContent(/^Admin$/);
+    expect(badge.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(badge.parentElement).toBe(name.parentElement);
   });
 });
