@@ -3,7 +3,7 @@ import type { Db } from '../db/client.js';
 import { ConflictError } from '../shared/errors.js';
 import { refreshTokens, users, USERS_EMAIL_UNIQUE_INDEX } from './auth.tables.js';
 
-type NewUser = { name: string; email: string; passwordHash: string };
+type NewUser = { name: string; email: string; passwordHash: string; role?: 'user' | 'admin' };
 type NewRefreshToken = { userId: string; tokenHash: string; expiresAt: Date };
 
 export async function insertUser(db: Db, newUser: NewUser) {
