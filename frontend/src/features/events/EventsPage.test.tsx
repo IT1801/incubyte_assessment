@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../test/msw-server';
@@ -76,5 +77,37 @@ describe('EventsPage', () => {
     upcomingEventsSoonestFirst.forEach((event, index) => expect(cards[index]).toHaveAccessibleName(event.name));
     expect(authorizationHeader).toBe('Bearer access-token');
     expect(screen.queryAllByTestId('ticket-stub-skeleton')).toHaveLength(0);
+  });
+
+  it('shows an alert with a Try again button when loading fails, and Try again reloads the list', async () => {
+    let requestCount = 0;
+    server.use(
+      http.get('/api/events', () => {
+        requestCount += 1;
+        if (requestCount === 1) {
+          return HttpResponse.json(
+            { error: { code: 'INTERNAL_ERROR', message: 'Something went wrong. Please try again.' } },
+            { status: 500 },
+          );
+        }
+        return HttpResponse.json([upcomingEventsSoonestFirst[0]]);
+      }),
+    );
+    const user = userEvent.setup();
+
+    renderSignedIn(<EventsPage />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Could not load events.');
+    expect(alert.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+    const tryAgain = screen.getByRole('button', { name: 'Try again' });
+    expect(screen.queryAllByTestId('ticket-stub-skeleton')).toHaveLength(0);
+    expect(screen.queryByText('No upcoming events yet')).not.toBeInTheDocument();
+
+    await user.click(tryAgain);
+
+    expect(await screen.findByRole('article', { name: upcomingEventsSoonestFirst[0].name })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(requestCount).toBe(2);
   });
 });
