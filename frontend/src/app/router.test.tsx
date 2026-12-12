@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -15,6 +15,13 @@ function renderAppAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(<RouterProvider router={router} />);
   return router;
+}
+
+async function signInThroughLoginPage(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText('Email'), 'ana@example.com');
+  await user.type(screen.getByLabelText('Password'), 'correct-horse');
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  await screen.findByRole('heading', { level: 1, name: 'Events' });
 }
 
 describe('app routes', () => {
@@ -75,5 +82,18 @@ describe('app routes', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
     expect(screen.queryByRole('heading', { level: 1, name: 'Events' })).not.toBeInTheDocument();
+  });
+
+  it('sends a signed-in user who opens /login to the Events page', async () => {
+    server.use(http.post('/api/auth/login', () => HttpResponse.json(registeredSession)));
+    const user = userEvent.setup();
+    const router = renderAppAt('/login');
+    await signInThroughLoginPage(user);
+
+    await act(() => router.navigate('/login'));
+
+    expect(router.state.location.pathname).toBe('/events');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1, name: 'Sign in' })).not.toBeInTheDocument();
   });
 });
