@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router';
 import { useSession } from '../features/auth/SessionProvider';
 import { ThemeToggle } from '../theme/ThemeToggle';
+import { Wordmark } from '../ui/Wordmark';
 
 const MAIN_CONTENT_ID = 'main-content';
 
@@ -16,8 +17,8 @@ export function AppShell() {
       </a>
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-2 md:px-6">
-          <Link to="/events" className="font-display text-xl font-bold">
-            Box Office
+          <Link to="/events">
+            <Wordmark />
           </Link>
           <nav aria-label="Main">
             <NavLink to="/events" className="font-medium aria-[current=page]:text-primary">
