@@ -4,6 +4,40 @@ import { describe, expect, it } from 'vitest';
 import { server } from '../../test/msw-server';
 import { renderSignedIn } from '../../test/render-signed-in';
 import { EventsPage } from './EventsPage';
+import type { UpcomingEvent } from './types';
+
+const upcomingEventsSoonestFirst: UpcomingEvent[] = [
+  {
+    id: 'event-1',
+    code: 'ZF-001',
+    name: 'Zeta Fest',
+    venue: 'Harbour Arena',
+    category: 'concert',
+    startsAt: '2027-01-10T19:00:00.000Z',
+    price: 45,
+    seatsAvailable: 120,
+  },
+  {
+    id: 'event-2',
+    code: 'AE-002',
+    name: 'Alpha Expo',
+    venue: 'City Convention Centre',
+    category: 'conference',
+    startsAt: '2027-02-05T09:00:00.000Z',
+    price: 80,
+    seatsAvailable: 300,
+  },
+  {
+    id: 'event-3',
+    code: 'ML-003',
+    name: 'Mango Live',
+    venue: 'Riverside Theatre',
+    category: 'theatre',
+    startsAt: '2027-03-20T20:00:00.000Z',
+    price: 30,
+    seatsAvailable: 60,
+  },
+];
 
 describe('EventsPage', () => {
   it('shows skeleton stubs while the events are loading', async () => {
@@ -24,5 +58,23 @@ describe('EventsPage', () => {
     expect(message.parentElement?.querySelector('svg.lucide-ticket[aria-hidden="true"]')).toBeInTheDocument();
     expect(screen.queryAllByTestId('ticket-stub-skeleton')).toHaveLength(0);
     expect(screen.queryByText('Loading events…')).not.toBeInTheDocument();
+  });
+
+  it('lists upcoming events as ticket-stub cards in the order received, requesting them with the access token', async () => {
+    let authorizationHeader: string | null = null;
+    server.use(
+      http.get('/api/events', ({ request }) => {
+        authorizationHeader = request.headers.get('Authorization');
+        return HttpResponse.json(upcomingEventsSoonestFirst);
+      }),
+    );
+
+    renderSignedIn(<EventsPage />);
+
+    const cards = await screen.findAllByRole('article');
+    expect(cards).toHaveLength(3);
+    upcomingEventsSoonestFirst.forEach((event, index) => expect(cards[index]).toHaveAccessibleName(event.name));
+    expect(authorizationHeader).toBe('Bearer access-token');
+    expect(screen.queryAllByTestId('ticket-stub-skeleton')).toHaveLength(0);
   });
 });
