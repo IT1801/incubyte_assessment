@@ -112,4 +112,20 @@ describe('RegisterPage', () => {
     expect(await screen.findByText('Email already registered')).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Email already registered');
   });
+
+  it('shows a form-level alert when the API fails without field errors', async () => {
+    server.use(
+      http.post('/api/auth/register', () =>
+        HttpResponse.json(
+          { error: { code: 'INTERNAL_ERROR', message: 'Something went wrong. Please try again.' } },
+          { status: 500 },
+        ),
+      ),
+    );
+    renderRegisterPage();
+
+    await submitRegistration({ name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.');
+  });
 });
