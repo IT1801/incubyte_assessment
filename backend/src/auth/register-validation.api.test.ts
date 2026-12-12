@@ -35,4 +35,14 @@ describe('POST /api/auth/register validation', () => {
       },
     });
   });
+
+  it('rejects an email that is not a valid address with an email field error', async () => {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({ ...validRegistration, email: 'ana.example.com' });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_FAILED');
+    expect(response.body.error.fields).toEqual({ email: 'Enter a valid email address' });
+  });
 });
