@@ -68,4 +68,12 @@ describe('app routes', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1, name: 'Create your account' })).toBeInTheDocument();
   });
+
+  it('sends a logged-out visitor who opens the Events page to the login screen', async () => {
+    const router = renderAppAt('/events');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(screen.queryByRole('heading', { level: 1, name: 'Events' })).not.toBeInTheDocument();
+  });
 });
