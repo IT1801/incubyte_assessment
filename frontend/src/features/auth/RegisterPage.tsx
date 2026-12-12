@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { CircleAlert } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { Button } from '../../ui/Button';
 import { PasswordField } from '../../ui/PasswordField';
@@ -18,6 +19,7 @@ function readRegistration(form: HTMLFormElement): RegistrationInput {
 
 export function RegisterPage() {
   const [errors, setErrors] = useState<RegistrationErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const { signIn } = useSession();
   const navigate = useNavigate();
 
@@ -26,19 +28,27 @@ export function RegisterPage() {
     const registration = readRegistration(event.currentTarget);
     const fieldErrors = validateRegistration(registration);
     setErrors(fieldErrors);
+    setFormError(null);
     if (Object.keys(fieldErrors).length > 0) return;
     try {
       signIn(await register(registration));
       navigate('/events', { replace: true });
     } catch (error) {
-      if (error instanceof ApiError) setErrors(error.fields);
-      else throw error;
+      if (!(error instanceof ApiError)) throw error;
+      if (Object.keys(error.fields).length > 0) setErrors(error.fields);
+      else setFormError(error.message);
     }
   }
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
       <h1 className="font-display text-3xl font-bold">Create your account</h1>
+      {formError && (
+        <p role="alert" className="flex items-center gap-2 rounded-xl bg-error-bg p-3 text-sm text-error">
+          <CircleAlert aria-hidden="true" size={20} className="shrink-0" />
+          <span>{formError}</span>
+        </p>
+      )}
       <TextField label="Name" name="name" autoComplete="name" error={errors.name} />
       <TextField label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
       <PasswordField label="Password" name="password" autoComplete="new-password" error={errors.password} />
