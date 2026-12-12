@@ -56,4 +56,12 @@ describe('RegisterPage', () => {
 
     expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Name is required');
   });
+
+  it('shows an inline error under Email when the email is not a valid address', async () => {
+    renderRegisterPage();
+
+    await submitRegistration({ name: 'Ana Silva', email: 'ana.example.com', password: 'correct-horse' });
+
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Enter a valid email address');
+  });
 });
