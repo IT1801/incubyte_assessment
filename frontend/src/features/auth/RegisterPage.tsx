@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
 import { PasswordField } from '../../ui/PasswordField';
@@ -48,6 +48,12 @@ export function RegisterPage() {
       <TextField label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
       <PasswordField label="Password" name="password" autoComplete="new-password" error={errors.password} />
       <Button type="submit">Create account</Button>
+      <p className="text-sm text-text-muted">
+        Already have an account?{' '}
+        <Link to="/login" className="text-primary underline">
+          Sign in
+        </Link>
+      </p>
     </form>
   );
 }
