@@ -1,6 +1,4 @@
-import type { events } from './events.tables.js';
-
-type NewEvent = typeof events.$inferInsert;
+import type { NewEvent } from './events.tables.js';
 
 type SampleEntry = Omit<NewEvent, 'startsAt'> & { daysFromNow: number };
 

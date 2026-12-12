@@ -20,3 +20,5 @@ export const events = pgTable(
     uniqueIndex('events_code_unique').on(table.code),
   ],
 );
+
+export type NewEvent = typeof events.$inferInsert;
