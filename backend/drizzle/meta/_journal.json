@@ -36,6 +36,13 @@
       "when": 1797114351756,
       "tag": "0004_events_seats_available_not_negative",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797115298556,
+      "tag": "0005_events_price_minor_not_negative",
+      "breakpoints": true
     }
   ]
 }

@@ -14,5 +14,8 @@ export const events = pgTable(
     priceMinor: integer('price_minor').notNull(),
     seatsAvailable: integer('seats_available').notNull(),
   },
-  (table) => [check('events_seats_available_not_negative', sql`${table.seatsAvailable} >= 0`)],
+  (table) => [
+    check('events_seats_available_not_negative', sql`${table.seatsAvailable} >= 0`),
+    check('events_price_minor_not_negative', sql`${table.priceMinor} >= 0`),
+  ],
 );

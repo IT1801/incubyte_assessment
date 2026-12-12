@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD CONSTRAINT "events_price_minor_not_negative" CHECK ("events"."price_minor" >= 0);
