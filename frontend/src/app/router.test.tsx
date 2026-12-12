@@ -31,4 +31,12 @@ describe('app routes', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/events');
   });
+
+  it('shows the register screen with the wordmark and a single page heading', () => {
+    renderAppAt('/register');
+
+    expect(screen.getAllByText('Box Office').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1, name: 'Create your account' })).toBeInTheDocument();
+  });
 });
