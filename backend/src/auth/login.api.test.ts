@@ -107,4 +107,16 @@ describe('POST /api/auth/login', () => {
     expect(sessionTokens[0]?.expiresAt).toEqual(new Date(clock.now().getTime() + SEVEN_DAYS_MS));
     expect(await db.select().from(refreshTokens)).toHaveLength(2);
   });
+
+  it('matches the email ignoring case', async () => {
+    const userId = await registerUser();
+
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'ANA@Example.COM', password: 'correct-horse' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.user.id).toBe(userId);
+    expect(response.body.user.email).toBe('ana@example.com');
+  });
 });
