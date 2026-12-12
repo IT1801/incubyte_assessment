@@ -19,11 +19,15 @@ export async function insertUser(db: Db, newUser: NewUser) {
   return user;
 }
 
-export async function insertAdminIfAbsent(db: Db, newAdmin: NewUser): Promise<void> {
-  await db
-    .insert(users)
-    .values({ ...newAdmin, role: 'admin' })
-    .onConflictDoNothing();
+export async function upsertAdmin(db: Db, newAdmin: NewUser): Promise<void> {
+  const email = sql.identifier(users.email.name);
+  const passwordHash = sql.identifier(users.passwordHash.name);
+  const role = sql.identifier(users.role.name);
+  await db.execute(sql`
+    insert into ${users} (${sql.identifier(users.name.name)}, ${email}, ${passwordHash}, ${role})
+    values (${newAdmin.name}, ${newAdmin.email}, ${newAdmin.passwordHash}, 'admin')
+    on conflict (lower(${email})) do update set ${role} = 'admin', ${passwordHash} = excluded.${passwordHash}
+  `);
 }
 
 export async function findUserByEmail(db: Db, email: string) {

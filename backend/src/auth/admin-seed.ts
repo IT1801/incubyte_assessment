@@ -1,9 +1,9 @@
 import type { Db } from '../db/client.js';
-import { insertAdminIfAbsent } from './auth.repository.js';
+import { upsertAdmin } from './auth.repository.js';
 import { hashPassword } from './passwords.js';
 
 export async function seedAdmin(db: Db, env: Record<string, string | undefined>): Promise<void> {
-  await insertAdminIfAbsent(db, {
+  await upsertAdmin(db, {
     name: String(env.ADMIN_NAME),
     email: String(env.ADMIN_EMAIL),
     passwordHash: await hashPassword(String(env.ADMIN_PASSWORD)),
