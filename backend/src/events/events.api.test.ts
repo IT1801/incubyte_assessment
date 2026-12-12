@@ -95,6 +95,21 @@ describe('GET /api/events', () => {
     });
   });
 
+  it('orders events with the same start time by name, A to Z', async () => {
+    const sameStart = new Date(clock.now().getTime() + 24 * 60 * 60 * 1000);
+    await createEvent(db, { code: 'AA-MANGO', name: 'Mango Live', startsAt: sameStart });
+    await createEvent(db, { code: 'MM-ZETA', name: 'Zeta Fest', startsAt: sameStart });
+    await createEvent(db, { code: 'ZZ-ALPHA', name: 'Alpha Expo', startsAt: sameStart });
+    const accessToken = await signedInAccessToken();
+
+    const response = await request(app).get('/api/events').set('Authorization', `Bearer ${accessToken}`);
+
+    expect({ status: response.status, names: response.body.map((event: { name: string }) => event.name) }).toEqual({
+      status: 200,
+      names: ['Alpha Expo', 'Mango Live', 'Zeta Fest'],
+    });
+  });
+
   it('rejects a request without an access token with 401 SESSION_EXPIRED', async () => {
     const response = await request(app).get('/api/events');
 
