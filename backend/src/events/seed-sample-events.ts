@@ -1,16 +1,11 @@
 import { config } from 'dotenv';
-import { createDb } from '../db/client.js';
+import { createDb, requireDatabaseUrl } from '../db/client.js';
 import { insertEventsSkippingExistingCodes } from './events.repository.js';
 import { buildSampleEvents } from './sample-events.js';
 
 config({ quiet: true });
 
-const databaseUrl = process.env.DATABASE_URL;
-if (databaseUrl === undefined || databaseUrl.trim() === '') {
-  throw new Error('Missing database setting: DATABASE_URL');
-}
-
-const { db, pool } = createDb(databaseUrl);
+const { db, pool } = createDb(requireDatabaseUrl(process.env));
 
 try {
   const sampleEvents = buildSampleEvents(new Date());
