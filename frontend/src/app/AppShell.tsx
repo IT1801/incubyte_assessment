@@ -2,10 +2,18 @@ import { Link, NavLink, Outlet } from 'react-router';
 import { useSession } from '../features/auth/SessionProvider';
 import { ThemeToggle } from '../theme/ThemeToggle';
 
+const MAIN_CONTENT_ID = 'main-content';
+
 export function AppShell() {
   const { user } = useSession();
   return (
     <div className="min-h-screen bg-bg text-text">
+      <a
+        href={`#${MAIN_CONTENT_ID}`}
+        className="sr-only rounded-full bg-primary px-4 py-2 text-on-primary focus:not-sr-only focus:absolute focus:left-4 focus:top-4"
+      >
+        Skip to content
+      </a>
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-2 md:px-6">
           <Link to="/events" className="font-display text-xl font-bold">
@@ -22,7 +30,7 @@ export function AppShell() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8 md:px-6">
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 md:px-6">
         <Outlet />
       </main>
     </div>
