@@ -2,6 +2,7 @@ import { Navigate, Outlet, type RouteObject } from 'react-router';
 import { AuthLayout } from '../features/auth/AuthLayout';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
+import { RequireAuth } from '../features/auth/RequireAuth';
 import { SessionProvider } from '../features/auth/SessionProvider';
 import { EventsPage } from '../features/events/EventsPage';
 import { AppShell } from './AppShell';
@@ -34,7 +35,10 @@ export const routes: RouteObject[] = [
           </AuthLayout>
         ),
       },
-      { element: <AppShell />, children: [{ path: '/events', element: <EventsPage /> }] },
+      {
+        element: <RequireAuth />,
+        children: [{ element: <AppShell />, children: [{ path: '/events', element: <EventsPage /> }] }],
+      },
       { path: '*', element: <Navigate to="/events" replace /> },
     ],
   },
