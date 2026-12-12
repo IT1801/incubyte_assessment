@@ -1,7 +1,8 @@
-import { Navigate, Outlet } from 'react-router';
+import { Navigate, Outlet, useLocation } from 'react-router';
 import { useSession } from './SessionProvider';
 
 export function RequireAuth() {
   const { user } = useSession();
-  return user ? <Outlet /> : <Navigate to="/login" replace />;
+  const location = useLocation();
+  return user ? <Outlet /> : <Navigate to="/login" replace state={{ from: location }} />;
 }

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
 import { PasswordField } from '../../ui/PasswordField';
@@ -15,11 +15,29 @@ function readCredentials(form: HTMLFormElement) {
   };
 }
 
+const DEFAULT_RETURN_PATH = '/events';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function stringOrEmpty(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+function returnPathFrom(state: unknown): string {
+  if (!isRecord(state) || !isRecord(state.from)) return DEFAULT_RETURN_PATH;
+  const { pathname, search, hash } = state.from;
+  if (typeof pathname !== 'string') return DEFAULT_RETURN_PATH;
+  return pathname + stringOrEmpty(search) + stringOrEmpty(hash);
+}
+
 export function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { signIn } = useSession();
   const navigate = useNavigate();
+  const location = useLocation();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,7 +46,7 @@ export function LoginPage() {
     setIsSubmitting(true);
     try {
       signIn(await login(credentials));
-      navigate('/events', { replace: true });
+      navigate(returnPathFrom(location.state), { replace: true });
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       setFormError(error.message);
