@@ -30,7 +30,7 @@ export async function register({ db, clock, config }: AuthDeps, input: RegisterI
 
 export async function login({ db, clock, config }: AuthDeps, input: LoginInput) {
   const found = await findUserByEmail(db, input.email);
-  if (!found) throw new Error('User not found');
+  if (!found) throw new UnauthorizedError('INVALID_CREDENTIALS', 'Invalid email or password');
   const { passwordHash, ...user } = found;
   if (!(await verifyPassword(passwordHash, input.password))) {
     throw new UnauthorizedError('INVALID_CREDENTIALS', 'Invalid email or password');
