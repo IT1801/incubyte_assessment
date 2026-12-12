@@ -25,7 +25,9 @@ export function createAuthRouter(deps: AuthDeps): Router {
   });
   router.post('/login', async (req, res) => {
     const input = parseBody(loginSchema, req.body);
-    res.status(200).json(await login(deps, input));
+    const { accessToken, user, refreshToken } = await login(deps, input);
+    setRefreshCookie(res, refreshToken, deps.config.COOKIE_SECURE);
+    res.status(200).json({ accessToken, user });
   });
   return router;
 }

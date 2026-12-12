@@ -34,7 +34,13 @@ export async function login({ db, clock, config }: AuthDeps, input: LoginInput) 
   const { passwordHash, ...user } = found;
   if (!(await verifyPassword(passwordHash, input.password))) throw invalidCredentials();
   const accessToken = await issueAccessToken({ userId: user.id, role: user.role }, config.JWT_SECRET, clock);
-  return { accessToken, user };
+  const refreshToken = { token: generateRefreshToken(), expiresAt: refreshTokenExpiry(clock.now()) };
+  await insertRefreshToken(db, {
+    userId: user.id,
+    tokenHash: hashRefreshToken(refreshToken.token),
+    expiresAt: refreshToken.expiresAt,
+  });
+  return { accessToken, user, refreshToken };
 }
 
 function invalidCredentials(): UnauthorizedError {
