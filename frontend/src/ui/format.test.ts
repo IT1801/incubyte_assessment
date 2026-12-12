@@ -17,4 +17,10 @@ describe('formatEventDate', () => {
 
     expect(formatEventDate(startsAt)).toBe('Sat, 14 Mar 2026 · 19:30');
   });
+
+  it('shows a time just after midnight as 00:05 and a single-digit day without padding', () => {
+    const startsAt = new Date(2026, 3, 5, 0, 5).toISOString();
+
+    expect(formatEventDate(startsAt)).toBe('Sun, 5 Apr 2026 · 00:05');
+  });
 });
