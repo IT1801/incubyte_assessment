@@ -1,8 +1,8 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { parseBody } from '../shared/validation.js';
-import { login, register, type AuthDeps } from './auth.service.js';
-import { setRefreshCookie } from './refresh-cookie.js';
+import { login, refresh, register, type AuthDeps } from './auth.service.js';
+import { REFRESH_COOKIE_NAME, setRefreshCookie } from './refresh-cookie.js';
 
 const loginSchema = z.object({
   email: z.string(),
@@ -19,15 +19,22 @@ export function createAuthRouter(deps: AuthDeps): Router {
   const router = Router();
   router.post('/register', async (req, res) => {
     const input = parseBody(registerSchema, req.body);
-    const { accessToken, user, refreshToken } = await register(deps, input);
-    setRefreshCookie(res, refreshToken, deps.config.COOKIE_SECURE);
-    res.status(201).json({ accessToken, user });
+    sendSession(res, 201, await register(deps, input), deps.config.COOKIE_SECURE);
   });
   router.post('/login', async (req, res) => {
     const input = parseBody(loginSchema, req.body);
-    const { accessToken, user, refreshToken } = await login(deps, input);
-    setRefreshCookie(res, refreshToken, deps.config.COOKIE_SECURE);
-    res.status(200).json({ accessToken, user });
+    sendSession(res, 200, await login(deps, input), deps.config.COOKIE_SECURE);
+  });
+  router.post('/refresh', async (req, res) => {
+    sendSession(res, 200, await refresh(deps, req.cookies[REFRESH_COOKIE_NAME]), deps.config.COOKIE_SECURE);
   });
   return router;
+}
+
+type Session = Awaited<ReturnType<typeof login>>;
+
+function sendSession(res: Response, status: number, session: Session, secureCookie: boolean): void {
+  const { accessToken, user, refreshToken } = session;
+  setRefreshCookie(res, refreshToken, secureCookie);
+  res.status(status).json({ accessToken, user });
 }

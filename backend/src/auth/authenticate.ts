@@ -25,6 +25,6 @@ export function createAuthenticate({ config, clock }: AuthenticateDeps): Request
   };
 }
 
-function sessionExpired(): UnauthorizedError {
+export function sessionExpired(): UnauthorizedError {
   return new UnauthorizedError('SESSION_EXPIRED', 'Please sign in to continue.');
 }
