@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -19,7 +19,13 @@ function renderAppAt(path: string) {
 
 describe('app routes', () => {
   it('registering with valid details signs the user in and lands on the Events page', async () => {
-    server.use(http.post('/api/auth/register', () => HttpResponse.json(registeredSession, { status: 201 })));
+    let sentBody: unknown;
+    server.use(
+      http.post('/api/auth/register', async ({ request }) => {
+        sentBody = await request.json();
+        return HttpResponse.json(registeredSession, { status: 201 });
+      }),
+    );
     const user = userEvent.setup();
     const router = renderAppAt('/register');
 
@@ -30,6 +36,8 @@ describe('app routes', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/events');
+    expect(within(screen.getByRole('banner')).getByText('Ana Silva')).toBeInTheDocument();
+    expect(sentBody).toEqual({ name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' });
   });
 
   it('shows the register screen with the wordmark and a single page heading', () => {
