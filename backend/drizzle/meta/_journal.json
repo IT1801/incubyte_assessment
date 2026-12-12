@@ -29,6 +29,13 @@
       "when": 1797113593408,
       "tag": "0003_create_events",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797114351756,
+      "tag": "0004_events_seats_available_not_negative",
+      "breakpoints": true
     }
   ]
 }

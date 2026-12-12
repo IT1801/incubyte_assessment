@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD CONSTRAINT "events_seats_available_not_negative" CHECK ("events"."seats_available" >= 0);
