@@ -34,4 +34,13 @@ describe('GET /api/events', () => {
 
     expect({ status: response.status, body: response.body }).toEqual({ status: 200, body: [] });
   });
+
+  it('rejects a request without an access token with 401 SESSION_EXPIRED', async () => {
+    const response = await request(app).get('/api/events');
+
+    expect({ status: response.status, body: response.body }).toEqual({
+      status: 401,
+      body: { error: { code: 'SESSION_EXPIRED', message: expect.any(String) } },
+    });
+  });
 });
