@@ -63,4 +63,13 @@ describe('AppShell', () => {
     expect(badge.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     expect(badge.parentElement).toBe(name.parentElement);
   });
+
+  it('shows no "Admin" badge for a regular user', async () => {
+    renderSignedInShell();
+
+    const header = screen.getByRole('banner');
+    await within(header).findByText('Ana Silva');
+    expect(within(header).queryByTestId('admin-badge')).not.toBeInTheDocument();
+    expect(within(header).queryByText('Admin', { exact: true })).not.toBeInTheDocument();
+  });
 });
