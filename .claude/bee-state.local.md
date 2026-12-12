@@ -5,11 +5,11 @@ risk: "MODERATE"
 discovery: "docs/specs/event-ticket-booking-discovery.md"
 design_brief: ".claude/DESIGN.md"
 boundaries: ".claude/BOUNDARIES.md"
-current_phase: "Phase 1: plan approved, waiting on Node 24 + Docker"
+current_phase: "Phase 1: slice loop"
 phase_spec: "docs/specs/event-ticket-booking-phase-1-spec.md — confirmed"
 architecture: "Modular monolith, feature folders — Node 24/TS/Express 5 + Drizzle + Postgres 17; Vite/React 19/Tailwind v4; Vitest; same-origin; slice order 0→1→2→5→3→4"
 tdd_plan: "not yet written"
-current_slice: ""
+current_slice: "Slice 0 — coding"
 ---
 
 # Bee State
@@ -25,7 +25,7 @@ Risk: MODERATE
 docs/specs/event-ticket-booking-discovery.md
 
 ## Current Phase
-Phase 1: plan approved, waiting on Node 24 + Docker
+Phase 1: slice loop
 
 ## Phase Spec
 docs/specs/event-ticket-booking-phase-1-spec.md — confirmed
@@ -34,7 +34,7 @@ docs/specs/event-ticket-booking-phase-1-spec.md — confirmed
 Modular monolith, feature folders — Node 24/TS/Express 5 + Drizzle + Postgres 17; Vite/React 19/Tailwind v4; Vitest; same-origin; slice order 0→1→2→5→3→4
 
 ## Current Slice
-
+Slice 0 — coding
 
 ## TDD Plan
 not yet written
