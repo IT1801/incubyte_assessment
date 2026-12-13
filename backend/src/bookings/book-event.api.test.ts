@@ -78,4 +78,29 @@ describe('POST /api/events/:id/book', () => {
     expect(await seatsOf(event.id)).toBe(10);
     expect(await db.select().from(bookings)).toEqual([]);
   });
+
+  it('rejects more tickets than seats with 409 NOT_ENOUGH_SEATS leaving seats unchanged, but sells exactly the remaining seats', async () => {
+    const event = await createEvent(db, { seatsAvailable: 3 });
+    const user = await signInAs(db, 'user');
+    const book = (tickets: number) =>
+      request(app).post(`/api/events/${event.id}/book`).set('Authorization', user.authorization).send({ tickets });
+
+    const tooMany = await book(4);
+    const seatsAfterRejection = await seatsOf(event.id);
+    const bookingsAfterRejection = await db.select().from(bookings);
+    const exactlyAll = await book(3);
+    const soldOut = await book(1);
+
+    expect({ status: tooMany.status, body: tooMany.body }).toEqual({
+      status: 409,
+      body: { error: { code: 'NOT_ENOUGH_SEATS', message: expect.any(String) } },
+    });
+    expect({ seats: seatsAfterRejection, bookings: bookingsAfterRejection }).toEqual({ seats: 3, bookings: [] });
+    expect(exactlyAll.status).toBe(201);
+    expect({ status: soldOut.status, code: soldOut.body.error.code, seats: await seatsOf(event.id) }).toEqual({
+      status: 409,
+      code: 'NOT_ENOUGH_SEATS',
+      seats: 0,
+    });
+  });
 });
