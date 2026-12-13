@@ -5,11 +5,11 @@ risk: "MODERATE"
 discovery: "docs/specs/event-ticket-booking-discovery.md"
 design_brief: ".claude/DESIGN.md"
 boundaries: ".claude/BOUNDARIES.md"
-current_phase: "Phase 1: slice loop"
+current_phase: "Phases 2-5: fast-track (backend in worktree, frontend on main)"
 phase_spec: "docs/specs/event-ticket-booking-phase-1-spec.md — confirmed"
 architecture: "Modular monolith, feature folders — Node 24/TS/Express 5 + Drizzle + Postgres 17; Vite/React 19/Tailwind v4; Vitest; same-origin; slice order 0→1→2→5→3→4"
 tdd_plan: "not yet written"
-current_slice: "Slice 4 — coding (ping-pong TDD, one pair per AC)"
+current_slice: "Backend B1-B7 + Frontend F1-F4 in parallel"
 ---
 
 # Bee State
@@ -25,7 +25,7 @@ Risk: MODERATE
 docs/specs/event-ticket-booking-discovery.md
 
 ## Current Phase
-Phase 1: slice loop
+Phases 2-5: fast-track (backend in worktree, frontend on main)
 
 ## Phase Spec
 docs/specs/event-ticket-booking-phase-1-spec.md — confirmed
@@ -34,17 +34,14 @@ docs/specs/event-ticket-booking-phase-1-spec.md — confirmed
 Modular monolith, feature folders — Node 24/TS/Express 5 + Drizzle + Postgres 17; Vite/React 19/Tailwind v4; Vitest; same-origin; slice order 0→1→2→5→3→4
 
 ## Current Slice
-Slice 4 — coding (ping-pong TDD, one pair per AC)
+Backend B1-B7 + Frontend F1-F4 in parallel
 
 ## TDD Plan
 not yet written
 
 ## Phase Progress
-Phase 1: spec
-Phase 2: pending
-Phase 3: pending
-Phase 4: pending
-Phase 5: pending
+Phase 1: done
+Phase 2-5: executing (fast-track)
 Phase 6: pending
 
 ## Slice Progress
