@@ -101,4 +101,42 @@ describe('POST /api/auth/refresh', () => {
       refreshCookie: undefined,
     });
   });
+
+  it("revokes every one of the user's sessions when an exchanged refresh token is reused, leaving other users signed in", async () => {
+    const anaRegistered = await request(appAt(signInTime))
+      .post('/api/auth/register')
+      .send({ name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' });
+    const anaLoggedIn = await request(appAt(signInTime))
+      .post('/api/auth/login')
+      .send({ email: 'ana@example.com', password: 'correct-horse' });
+    const benRegistered = await request(appAt(signInTime))
+      .post('/api/auth/register')
+      .send({ name: 'Ben Okafor', email: 'ben@example.com', password: 'battery-staple' });
+    const anaSessionA = `refresh_token=${refreshTokenValueFrom(anaRegistered)}`;
+    const anaSessionB = `refresh_token=${refreshTokenValueFrom(anaLoggedIn)}`;
+    const benSession = `refresh_token=${refreshTokenValueFrom(benRegistered)}`;
+    const legitimateExchange = await request(appAt(new Date(signInTime.getTime() + ONE_HOUR_MS)))
+      .post('/api/auth/refresh')
+      .set('Cookie', anaSessionA);
+    const anaSessionA2 = `refresh_token=${refreshTokenValueFrom(legitimateExchange)}`;
+    await request(appAt(new Date(signInTime.getTime() + 2 * ONE_HOUR_MS)))
+      .post('/api/auth/refresh')
+      .set('Cookie', anaSessionA);
+
+    const afterReuse = appAt(new Date(signInTime.getTime() + 3 * ONE_HOUR_MS));
+    const outcomeFor = async (cookie: string) => {
+      const response = await request(afterReuse).post('/api/auth/refresh').set('Cookie', cookie);
+      return { status: response.status, code: response.body.error?.code };
+    };
+
+    expect({
+      anaRotatedSession: await outcomeFor(anaSessionA2),
+      anaOtherSession: await outcomeFor(anaSessionB),
+      benSession: await outcomeFor(benSession),
+    }).toEqual({
+      anaRotatedSession: { status: 401, code: 'SESSION_EXPIRED' },
+      anaOtherSession: { status: 401, code: 'SESSION_EXPIRED' },
+      benSession: { status: 200, code: undefined },
+    });
+  });
 });
