@@ -1,5 +1,6 @@
 import type { Db } from '../db/client.js';
-import { reserveSeats } from '../events/events.repository.js';
+import { eventNotFound, eventStarted } from '../events/event-errors.js';
+import { findEventById, reserveSeats } from '../events/events.repository.js';
 import type { Clock } from '../shared/clock.js';
 import { notEnoughSeats } from './booking-errors.js';
 import { insertBooking } from './bookings.repository.js';
@@ -10,7 +11,7 @@ export function bookTickets({ db, clock }: BookingsDeps, userId: string, eventId
   return db.transaction(async (tx) => {
     const now = clock.now();
     const reserved = await reserveSeats(tx, eventId, now, tickets);
-    if (!reserved) throw notEnoughSeats();
+    if (!reserved) return rejectFailedReservation(db, eventId, now);
     return insertBooking(tx, {
       userId,
       eventId,
@@ -19,4 +20,10 @@ export function bookTickets({ db, clock }: BookingsDeps, userId: string, eventId
       bookedAt: now,
     });
   });
+}
+
+async function rejectFailedReservation(db: Db, eventId: string, now: Date): Promise<never> {
+  const event = await findEventById(db, eventId);
+  if (!event) throw eventNotFound();
+  throw event.startsAt <= now ? eventStarted() : notEnoughSeats();
 }
