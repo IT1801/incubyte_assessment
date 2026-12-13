@@ -23,6 +23,10 @@ export function login(input: { email: string; password: string }): Promise<AuthS
   return postJson('/api/auth/login', input);
 }
 
+export function refresh(): Promise<AuthSession> {
+  return requestJson('/api/auth/refresh', { method: 'POST' });
+}
+
 function postJson<T>(url: string, body: unknown): Promise<T> {
   return requestJson(url, {
     method: 'POST',
