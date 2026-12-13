@@ -64,19 +64,29 @@ function BookableEventCard({ event }: { event: UpcomingEvent }) {
   const showToast = useToast();
   const [seatsAvailable, setSeatsAvailable] = useState(event.seatsAvailable);
   const [isBooking, setIsBooking] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string>();
 
   async function book(tickets: number) {
     setIsBooking(true);
+    setErrorMessage(undefined);
     try {
       await bookTickets(apiClient, event.id, tickets);
       setSeatsAvailable((seats) => seats - tickets);
       showToast(tickets === 1 ? 'Booked 1 ticket' : `Booked ${tickets} tickets`);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Could not book the tickets.');
     } finally {
       setIsBooking(false);
     }
   }
 
-  return <EventStubCard event={{ ...event, seatsAvailable }} isBooking={isBooking} onBook={book} />;
+  return (
+    <EventStubCard
+      event={{ ...event, seatsAvailable }} isBooking={isBooking}
+      errorMessage={errorMessage}
+      onBook={book}
+    />
+  );
 }
 
 function LoadingEvents() {

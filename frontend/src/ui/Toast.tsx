@@ -1,5 +1,5 @@
 import { CircleCheck } from 'lucide-react';
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 
 const TOAST_LIFETIME_MS = 5000;
 
@@ -9,14 +9,14 @@ const ToastContext = createContext<((message: string) => void) | null>(null);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const nextId = useMemo(() => ({ current: 0 }), []);
+  const nextId = useRef(0);
   const showToast = useCallback(
     (message: string) => {
       const id = (nextId.current += 1);
       setToasts((current) => [...current, { id, message }]);
       setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id)), TOAST_LIFETIME_MS);
     },
-    [nextId],
+    [],
   );
   return (
     <ToastContext.Provider value={showToast}>

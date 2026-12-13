@@ -11,10 +11,11 @@ import type { UpcomingEvent } from './types';
 type EventStubCardProps = {
   event: UpcomingEvent;
   isBooking?: boolean;
+  errorMessage?: string;
   onBook: (tickets: number) => void;
 };
 
-export function EventStubCard({ event, isBooking = false, onBook }: EventStubCardProps) {
+export function EventStubCard({ event, isBooking = false, errorMessage, onBook }: EventStubCardProps) {
   const nameId = useId();
   const [requestedTickets, setTickets] = useState(1);
   const tickets = Math.max(MIN_TICKETS, Math.min(requestedTickets, event.seatsAvailable));
@@ -65,6 +66,11 @@ export function EventStubCard({ event, isBooking = false, onBook }: EventStubCar
           >
             {bookButtonLabel(event, isBooking)}
           </Button>
+          {errorMessage && (
+            <p role="alert" className="text-sm text-error">
+              {errorMessage}
+            </p>
+          )}
         </>
       }
     />
