@@ -19,19 +19,19 @@ export function AppShell() {
         Skip to content
       </a>
       <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-2 md:px-6">
-          <Link to="/events">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 py-2 md:flex-nowrap md:px-6">
+          <Link to="/events" className="whitespace-nowrap">
             <Wordmark />
           </Link>
-          <nav aria-label="Main">
-            <NavLink to="/events" className="font-medium aria-[current=page]:text-primary">
+          <nav aria-label="Main" className="order-last flex w-full gap-6 whitespace-nowrap md:order-none md:w-auto">
+            <NavLink to="/events" className="inline-flex min-h-11 items-center font-medium aria-[current=page]:text-primary">
               Events
             </NavLink>
-            <NavLink to="/bookings" className="ml-6 font-medium aria-[current=page]:text-primary">
+            <NavLink to="/bookings" className="inline-flex min-h-11 items-center font-medium aria-[current=page]:text-primary">
               My Bookings
             </NavLink>
             {user?.role === 'admin' && (
-              <NavLink to="/admin" className="ml-6 font-medium aria-[current=page]:text-primary">
+              <NavLink to="/admin" className="inline-flex min-h-11 items-center font-medium aria-[current=page]:text-primary">
                 Admin
               </NavLink>
             )}

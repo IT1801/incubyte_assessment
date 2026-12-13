@@ -20,7 +20,7 @@ export function UserMenu({ user }: { user: User }) {
         onClick={() => setIsOpen((open) => !open)}
         className="flex min-h-11 items-center gap-2 rounded-full px-3 text-text hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
-        <span className="text-sm font-medium">{user.name}</span>
+        <span className="max-w-32 truncate whitespace-nowrap text-sm font-medium sm:max-w-none">{user.name}</span>
         {user.role === 'admin' && <AdminBadge />}
       </button>
       {isOpen && (

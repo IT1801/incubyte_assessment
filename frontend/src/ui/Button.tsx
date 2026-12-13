@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes } from 'react';
 type ButtonVariant = 'primary' | 'outline' | 'destructive';
 
 const BASE_CLASSES =
-  'h-11 rounded-full font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'h-11 whitespace-nowrap rounded-full font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
