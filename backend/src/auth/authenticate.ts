@@ -1,8 +1,8 @@
 import type { RequestHandler } from 'express';
 import type { Config } from '../config.js';
 import type { Clock } from '../shared/clock.js';
-import { UnauthorizedError } from '../shared/errors.js';
 import { verifyAccessToken } from './access-tokens.js';
+import { sessionExpired } from './auth-errors.js';
 
 export type AuthenticateDeps = { config: Config; clock: Clock };
 
@@ -23,8 +23,4 @@ export function createAuthenticate({ config, clock }: AuthenticateDeps): Request
     }
     next();
   };
-}
-
-export function sessionExpired(): UnauthorizedError {
-  return new UnauthorizedError('SESSION_EXPIRED', 'Please sign in to continue.');
 }

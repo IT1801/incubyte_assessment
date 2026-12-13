@@ -1,8 +1,8 @@
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import type { Clock } from '../shared/clock.js';
-import { UnauthorizedError } from '../shared/errors.js';
 import { issueAccessToken } from './access-tokens.js';
+import { invalidCredentials, sessionExpired } from './auth-errors.js';
 import {
   findRefreshTokenWithUser,
   findUserByEmail,
@@ -11,7 +11,6 @@ import {
   markRefreshTokenRotated,
   revokeAllRefreshTokensForUser,
 } from './auth.repository.js';
-import { sessionExpired } from './authenticate.js';
 import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from './passwords.js';
 import { generateRefreshToken, hashRefreshToken, refreshTokenExpiry } from './refresh-tokens.js';
 
@@ -72,8 +71,4 @@ async function issueSessionTokens({ db, clock, config }: AuthDeps, user: Session
     expiresAt: refreshToken.expiresAt,
   });
   return { accessToken, refreshToken };
-}
-
-function invalidCredentials(): UnauthorizedError {
-  return new UnauthorizedError('INVALID_CREDENTIALS', 'Invalid email or password');
 }
