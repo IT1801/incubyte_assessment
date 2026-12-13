@@ -210,6 +210,50 @@ describe('app routes', () => {
     await vi.waitFor(() => expect(eventsAuthorizations.at(-1)).toBe('Bearer fresh-login-token'));
   });
 
+  it('choosing Log out ends the session, shows the login screen, and forgets the old access token', async () => {
+    const sessionExpired = { error: { code: 'SESSION_EXPIRED', message: 'Please sign in to continue.' } };
+    let refreshCalls = 0;
+    let logoutCalls = 0;
+    let hasLoggedOut = false;
+    const eventsAuthorizationsAfterLogout: (string | null)[] = [];
+    server.use(
+      http.post('/api/auth/refresh', () => {
+        refreshCalls += 1;
+        if (refreshCalls === 1) return HttpResponse.json({ ...registeredSession, accessToken: 'restored-access-token' });
+        return HttpResponse.json(sessionExpired, { status: 401 });
+      }),
+      http.post('/api/auth/logout', () => {
+        logoutCalls += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.post('/api/auth/login', () => HttpResponse.json({ ...registeredSession, accessToken: 'fresh-login-token' })),
+      http.get('/api/events', ({ request }) => {
+        if (hasLoggedOut) eventsAuthorizationsAfterLogout.push(request.headers.get('Authorization'));
+        return HttpResponse.json([]);
+      }),
+    );
+    const user = userEvent.setup();
+    const router = renderAppAt('/events');
+    await screen.findByRole('heading', { level: 1, name: 'Events' });
+
+    await user.click(within(screen.getByRole('banner')).getByRole('button', { name: /Ana Silva/ }));
+    hasLoggedOut = true;
+    await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(logoutCalls).toBe(1);
+    expect(screen.queryByRole('heading', { level: 1, name: 'Events' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('banner')?.textContent ?? '').not.toContain('Ana Silva');
+    expect(screen.queryByText('Your session has ended, please sign in again')).not.toBeInTheDocument();
+
+    await signInThroughLoginPage(user);
+
+    await vi.waitFor(() => expect(eventsAuthorizationsAfterLogout.at(-1)).toBe('Bearer fresh-login-token'));
+    expect(eventsAuthorizationsAfterLogout).not.toContain('Bearer restored-access-token');
+    expect(logoutCalls).toBe(1);
+  });
+
   it('never writes the access token to localStorage or sessionStorage, whether restored on load or from logging in', async () => {
     const restoredToken = 'restored-secret-token';
     const loginToken = 'login-secret-token';
