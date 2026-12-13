@@ -26,21 +26,24 @@ export async function insertEvent(db: Db, row: NewEvent) {
     .insert(events)
     .values(row)
     .returning()
-    .catch((error: unknown) => {
-      if (violatesConstraint(error, EVENTS_CODE_UNIQUE_INDEX)) throw eventCodeTaken();
-      throw error;
-    });
+    .catch(rejectTakenCode);
   if (!event) throw new Error('Event insert returned no row');
   return event;
 }
 
-function eventCodeTaken(): ConflictError {
-  return new ConflictError('EVENT_CODE_TAKEN', 'That event code is already in use', {
+function rejectTakenCode(error: unknown): never {
+  if (!violatesConstraint(error, EVENTS_CODE_UNIQUE_INDEX)) throw error;
+  throw new ConflictError('EVENT_CODE_TAKEN', 'That event code is already in use', {
     code: 'That event code is already in use',
   });
 }
 
 export async function updateEventById(db: Db, id: string, changes: Partial<NewEvent>) {
-  const [event] = await db.update(events).set(changes).where(eq(events.id, id)).returning();
+  const [event] = await db
+    .update(events)
+    .set(changes)
+    .where(eq(events.id, id))
+    .returning()
+    .catch(rejectTakenCode);
   return event;
 }
