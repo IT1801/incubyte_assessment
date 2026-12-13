@@ -22,3 +22,7 @@ export type MyBooking = {
 export function fetchMyBookings(apiClient: ApiClient): Promise<MyBooking[]> {
   return apiClient.getJson('/api/bookings/me');
 }
+
+export function cancelBooking(apiClient: ApiClient, bookingId: string): Promise<MyBooking> {
+  return apiClient.postJson(`/api/bookings/${bookingId}/cancel`);
+}
