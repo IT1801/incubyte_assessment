@@ -1,6 +1,6 @@
 import type { Db, DbTransaction } from '../db/client.js';
 import type { Clock } from '../shared/clock.js';
-import type { CreateEventInput, UpdateEventInput } from './event-input.js';
+import type { CreateEventInput, SearchEventsInput, UpdateEventInput } from './event-input.js';
 import { eventNotFound, eventStarted } from './event-errors.js';
 import { addSeatsToUpcomingEvent, listAllEvents, findEventById, insertEvent, softDeleteEvent, updateUpcomingEventById, listUpcomingEvents } from './events.repository.js';
 
@@ -8,8 +8,8 @@ export type OnEventDeleted = (eventId: string, tx: DbTransaction) => Promise<voi
 
 export type EventsServiceDeps = { db: Db; clock: Clock; onEventDeleted: OnEventDeleted };
 
-export function listUpcoming({ db, clock }: EventsServiceDeps) {
-  return listUpcomingEvents(db, clock.now());
+export function listUpcoming({ db, clock }: EventsServiceDeps, filters?: SearchEventsInput) {
+  return listUpcomingEvents(db, clock.now(), filters);
 }
 
 export async function updateEvent({ db, clock }: EventsServiceDeps, id: string, input: UpdateEventInput) {

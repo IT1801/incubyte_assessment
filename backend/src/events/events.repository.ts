@@ -1,15 +1,37 @@
-import { and, asc, eq, gt, gte, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, ilike, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { Db, DbTransaction } from '../db/client.js';
 import { ConflictError } from '../shared/errors.js';
 import { violatesConstraint } from '../shared/db-errors.js';
+import type { Category } from './category.js';
 import { events, EVENTS_CODE_UNIQUE_INDEX, type NewEvent } from './events.tables.js';
 
-export async function listUpcomingEvents(db: Db, now: Date) {
+export type EventFilters = {
+  q?: string;
+  category?: Category[];
+  from?: Date;
+  to?: Date;
+  minPrice?: number;
+  maxPrice?: number;
+};
+
+export async function listUpcomingEvents(db: Db, now: Date, filters: EventFilters = {}) {
   return db
     .select()
     .from(events)
-    .where(and(gt(events.startsAt, now), isNull(events.deletedAt)))
+    .where(and(gt(events.startsAt, now), isNull(events.deletedAt), ...toConditions(filters)))
     .orderBy(asc(events.startsAt), asc(events.name));
+}
+
+function toConditions({ q, category, from, to, minPrice, maxPrice }: EventFilters): Array<SQL | undefined> {
+  const pattern = q ? `%${q.replace(/[\\%_]/g, '\\$&')}%` : undefined;
+  return [
+    pattern ? or(ilike(events.name, pattern), ilike(events.venue, pattern)) : undefined,
+    category?.length ? inArray(events.category, category) : undefined,
+    from ? gte(events.startsAt, from) : undefined,
+    to ? lte(events.startsAt, to) : undefined,
+    minPrice === undefined ? undefined : gte(events.priceMinor, minPrice),
+    maxPrice === undefined ? undefined : lte(events.priceMinor, maxPrice),
+  ];
 }
 
 export async function insertEventsSkippingExistingCodes(db: Db, rows: NewEvent[]) {

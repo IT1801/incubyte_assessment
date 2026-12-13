@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { type AuthenticateDeps, createAuthenticate } from '../auth/authenticate.js';
 import { requireAdmin } from '../auth/require-admin.js';
 import { parseBody, parseIdParam } from '../shared/validation.js';
-import { addSeatsSchema, createEventSchema, updateEventSchema } from './event-input.js';
+import { addSeatsSchema, createEventSchema, searchEventsSchema, updateEventSchema } from './event-input.js';
 import { addSeats, listAllForAdmin, createEvent, deleteEvent, listUpcoming, updateEvent, type EventsServiceDeps } from './events.service.js';
 
 type EventsDeps = AuthenticateDeps & EventsServiceDeps;
@@ -13,6 +13,10 @@ export function createEventsRouter(deps: EventsDeps): Router {
   const authenticate = createAuthenticate(deps);
   router.get('/', authenticate, async (_req, res) => {
     const rows = await listUpcoming(deps);
+    res.status(200).json(rows.map(toEventResponse));
+  });
+  router.get('/search', authenticate, async (req, res) => {
+    const rows = await listUpcoming(deps, parseBody(searchEventsSchema, req.query));
     res.status(200).json(rows.map(toEventResponse));
   });
   router.post('/', authenticate, requireAdmin, async (req, res) => {
