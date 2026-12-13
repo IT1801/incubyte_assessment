@@ -12,7 +12,7 @@ import {
   revokeAllRefreshTokensForUser,
 } from './auth.repository.js';
 import { sessionExpired } from './authenticate.js';
-import { hashPassword, verifyPassword } from './passwords.js';
+import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from './passwords.js';
 import { generateRefreshToken, hashRefreshToken, refreshTokenExpiry } from './refresh-tokens.js';
 
 export type AuthDeps = { db: Db; clock: Clock; config: Config };
@@ -33,9 +33,9 @@ export async function register(deps: AuthDeps, input: RegisterInput) {
 
 export async function login(deps: AuthDeps, input: LoginInput) {
   const found = await findUserByEmail(deps.db, input.email);
-  if (!found) throw invalidCredentials();
-  const { passwordHash, ...user } = found;
-  if (!(await verifyPassword(passwordHash, input.password))) throw invalidCredentials();
+  const passwordMatches = await verifyPassword(found?.passwordHash ?? DUMMY_PASSWORD_HASH, input.password);
+  if (!found || !passwordMatches) throw invalidCredentials();
+  const user = { id: found.id, name: found.name, email: found.email, role: found.role };
   const { accessToken, refreshToken } = await issueSessionTokens(deps, user);
   return { accessToken, user, refreshToken };
 }
