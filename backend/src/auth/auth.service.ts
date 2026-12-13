@@ -40,8 +40,8 @@ export async function login(deps: AuthDeps, input: LoginInput) {
   return { accessToken, user, refreshToken };
 }
 
-export async function refresh(deps: AuthDeps, token: string | undefined) {
-  if (!token) throw sessionExpired();
+export async function refresh(deps: AuthDeps, token: unknown) {
+  if (typeof token !== 'string' || !token) throw sessionExpired();
   const tokenHash = hashRefreshToken(token);
   const found = await findRefreshTokenWithUser(deps.db, tokenHash);
   const now = deps.clock.now();
