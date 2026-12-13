@@ -87,4 +87,21 @@ describe('api-client', () => {
       eventsAttempts: 2,
     });
   });
+
+  it('surfaces a network error during the refresh without ending the session', async () => {
+    server.use(
+      http.get('/api/events', () => expiredResponse()),
+      http.post('/api/auth/refresh', () => HttpResponse.error()),
+    );
+    const onSessionEnded = vi.fn();
+    const client = createApiClient({ refresh, onRefreshed: vi.fn(), onSessionEnded });
+    client.setAccessToken('expired-token');
+
+    const error = await client.getJson('/api/events').catch((caught: unknown) => caught);
+
+    expect({ error, onSessionEndedCalls: onSessionEnded.mock.calls.length }).toEqual({
+      error: expect.objectContaining({ code: 'NETWORK_ERROR' }),
+      onSessionEndedCalls: 0,
+    });
+  });
 });
