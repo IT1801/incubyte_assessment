@@ -39,12 +39,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [apiClient],
   );
   const signOut = useCallback(async () => {
-    try {
-      await logout();
-    } finally {
-      apiClient.setAccessToken(null);
-      setState(SIGNED_OUT);
-    }
+    await logout().catch(() => undefined);
+    apiClient.setAccessToken(null);
+    setState(SIGNED_OUT);
   }, [apiClient]);
   const value = useMemo(
     () => ({
