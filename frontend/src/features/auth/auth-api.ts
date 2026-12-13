@@ -27,6 +27,10 @@ export function refresh(): Promise<AuthSession> {
   return requestJson('/api/auth/refresh', { method: 'POST' });
 }
 
+export async function logout(): Promise<void> {
+  await request('/api/auth/logout', { method: 'POST' });
+}
+
 function postJson<T>(url: string, body: unknown): Promise<T> {
   return requestJson(url, {
     method: 'POST',
@@ -36,11 +40,16 @@ function postJson<T>(url: string, body: unknown): Promise<T> {
 }
 
 export async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
+  const response = await request(url, init);
+  return response.json();
+}
+
+async function request(url: string, init: RequestInit): Promise<Response> {
   const response = await fetch(url, init).catch(() => {
     throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE);
   });
   if (!response.ok) throw await toApiError(response);
-  return response.json();
+  return response;
 }
 
 async function toApiError(response: Response): Promise<ApiError> {

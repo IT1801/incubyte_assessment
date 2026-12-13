@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createApiClient, type ApiClient } from './api-client';
-import { refresh } from './auth-api';
+import { logout, refresh } from './auth-api';
 import type { AuthSession, User } from './types';
 
 type SessionStatus = 'restoring' | 'signed-in' | 'signed-out';
@@ -18,6 +18,7 @@ type SessionContextValue = {
   hasSessionEnded: boolean;
   apiClient: ApiClient;
   signIn: (session: AuthSession) => void;
+  signOut: () => Promise<void>;
 };
 
 const RESTORING: SessionState = { status: 'restoring', session: null };
@@ -37,6 +38,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     },
     [apiClient],
   );
+  const signOut = useCallback(async () => {
+    try {
+      await logout();
+    } finally {
+      apiClient.setAccessToken(null);
+      setState(SIGNED_OUT);
+    }
+  }, [apiClient]);
   const value = useMemo(
     () => ({
       status: state.status,
@@ -44,8 +53,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       hasSessionEnded: state.status === 'signed-out' && state.hasSessionEnded,
       apiClient,
       signIn,
+      signOut,
     }),
-    [state, apiClient, signIn],
+    [state, apiClient, signIn, signOut],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
