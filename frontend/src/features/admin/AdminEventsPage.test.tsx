@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -57,6 +58,88 @@ describe('AdminEventsPage', () => {
     const cards = screen.getByRole('list', { name: 'Events' });
     expect(within(cards).getAllByRole('listitem')).toHaveLength(2);
     expect(within(within(cards).getByRole('listitem', { name: /Old Expo/ })).getByText('Past')).toBeInTheDocument();
+  });
+});
+
+describe('AdminEventsPage add event form', () => {
+  async function openAddEventForm() {
+    const user = userEvent.setup();
+    renderSignedIn(<AdminEventsPage />, adminSession);
+    await screen.findByRole('table', { name: 'Events' });
+    await user.click(screen.getByRole('button', { name: 'Add event' }));
+    return { user, form: screen.getByRole('dialog', { name: 'Add event' }) };
+  }
+
+  async function fillValidEvent(user: ReturnType<typeof userEvent.setup>, form: HTMLElement) {
+    await user.type(within(form).getByLabelText('Code'), 'new-001');
+    await user.type(within(form).getByLabelText('Name'), 'New Gig');
+    await user.selectOptions(within(form).getByLabelText('Category'), 'theatre');
+    await user.type(within(form).getByLabelText('Venue'), 'Small Hall');
+    await user.type(within(form).getByLabelText('Date and time'), '2099-03-04T18:30');
+    await user.type(within(form).getByLabelText('Price (₹)'), '12.5');
+    await user.type(within(form).getByLabelText('Seats'), '40');
+  }
+
+  it('creates an event from the three-section form, then shows a toast and the new event in the list', async () => {
+    const created: AdminEvent = {
+      ...upcomingEvent,
+      id: 'event-9',
+      code: 'NEW-001',
+      name: 'New Gig',
+      venue: 'Small Hall',
+      category: 'theatre',
+      price: 12.5,
+      seatsAvailable: 40,
+    };
+    let sentBody: unknown;
+    server.use(
+      http.get('/api/admin/events', () => HttpResponse.json([upcomingEvent])),
+      http.post('/api/events', async ({ request }) => {
+        sentBody = await request.json();
+        return HttpResponse.json(created, { status: 201 });
+      }),
+    );
+    const { user, form } = await openAddEventForm();
+    for (const section of ['Basics', 'When & where', 'Pricing & seats']) {
+      expect(within(form).getByRole('group', { name: section })).toBeInTheDocument();
+    }
+
+    await fillValidEvent(user, form);
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Event created')).toBeInTheDocument();
+    expect(sentBody).toEqual({
+      code: 'new-001',
+      name: 'New Gig',
+      venue: 'Small Hall',
+      category: 'theatre',
+      startsAt: new Date('2099-03-04T18:30').toISOString(),
+      price: 12.5,
+      seatsAvailable: 40,
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'Events' })).getByRole('row', { name: /New Gig/ })).toBeInTheDocument();
+  });
+
+  it('shows API field errors next to their fields and keeps the form open', async () => {
+    server.use(
+      http.get('/api/admin/events', () => HttpResponse.json([])),
+      http.post('/api/events', () =>
+        HttpResponse.json(
+          { error: { code: 'EVENT_CODE_TAKEN', message: 'Taken', fields: { code: 'Event code already exists' } } },
+          { status: 409 },
+        ),
+      ),
+    );
+    const { user, form } = await openAddEventForm();
+
+    await fillValidEvent(user, form);
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+
+    const codeField = await within(form).findByLabelText('Code');
+    expect(codeField).toBeInvalid();
+    expect(codeField).toHaveAccessibleDescription('Event code already exists');
+    expect(screen.getByRole('dialog', { name: 'Add event' })).toBeInTheDocument();
   });
 });
 
