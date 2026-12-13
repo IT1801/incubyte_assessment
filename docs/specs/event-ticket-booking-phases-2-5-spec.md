@@ -75,24 +75,24 @@ Everything here follows the decisions in discovery. Where discovery listed an as
 ## Frontend (after the backend; leaner tests: one test per screen behaviour)
 
 ### Slice F1: Booking on the event card
-- [ ] Each upcoming card has a ticket stepper (− / number / +, 44px buttons, minimum 1, maximum seatsAvailable) with a live total in ₹, and a Book button.
-- [ ] Book states: "Book" → "Booking…" (disabled) → success toast "Booked N tickets" with seats updated. A sold-out event shows a disabled "Sold out", and an event that has started shows a disabled "Event started".
-- [ ] API errors (e.g. `NOT_ENOUGH_SEATS`) show inline on the card.
+- [x] Each upcoming card has a ticket stepper (− / number / +, 44px buttons, minimum 1, maximum seatsAvailable) with a live total in ₹, and a Book button.
+- [x] Book states: "Book" → "Booking…" (disabled) → success toast "Booked N tickets" with seats updated. A sold-out event shows a disabled "Sold out", and an event that has started shows a disabled "Event started".
+- [x] API errors (e.g. `NOT_ENOUGH_SEATS`) show inline on the card.
 
 ### Slice F2: My Bookings page (`/bookings`, header nav link "My Bookings")
-- [ ] Lists the bookings with event name, date, venue, tickets, total and a status badge (Confirmed / Cancelled / Event cancelled).
-- [ ] Confirmed bookings for upcoming events have "Cancel", with a confirm dialog. On success the badge becomes Cancelled. Bookings that can't be cancelled show the reason instead of a button.
-- [ ] Empty state: "No bookings yet", with a link to Events.
+- [x] Lists the bookings with event name, date, venue, tickets, total and a status badge (Confirmed / Cancelled / Event cancelled).
+- [x] Confirmed bookings for upcoming events have "Cancel", with a confirm dialog. On success the badge becomes Cancelled. Bookings that can't be cancelled show the reason instead of a button.
+- [x] Empty state: "No bookings yet", with a link to Events.
 
 ### Slice F3: Admin events management (`/admin`, nav link "Admin" for admins only; non-admins are redirected to Events)
-- [ ] A table on desktop and cards on mobile, listing all events with a "Past" label.
-- [ ] An "Add event" form in three sections (details, schedule, pricing & seats), with API field errors shown inline. "Edit" reuses the form without the seats field.
-- [ ] An "Add seats" dialog with a whole-number input. "Delete" opens a confirm dialog warning that confirmed bookings will be cancelled.
+- [x] A table on desktop and cards on mobile, listing all events with a "Past" label.
+- [x] An "Add event" form in three sections (details, schedule, pricing & seats), with API field errors shown inline. "Edit" reuses the form without the seats field.
+- [x] An "Add seats" dialog with a whole-number input. "Delete" opens a confirm dialog warning that confirmed bookings will be cancelled.
 
 ### Slice F4: Search and filters on the Events page
-- [ ] A search box (name or venue); category multi-select; date range; price range. A filter sidebar on desktop (≥1024px) and a drawer on mobile, with a "Filters (n)" count.
-- [ ] Active filters show as removable chips. An empty result shows "No events match your filters" with a "Clear filters" button.
-- [ ] Filters are reflected in the URL query, so reload keeps them.
+- [x] A search box (name or venue); category multi-select; date range; price range. A filter sidebar on desktop (≥1024px) and a drawer on mobile, with a "Filters (n)" count.
+- [x] Active filters show as removable chips. An empty result shows "No events match your filters" with a "Clear filters" button.
+- [x] Filters are reflected in the URL query, so reload keeps them.
 
 ## Out of scope (fast-track)
 - Live deployment (optional in the brief; documented as not done if skipped).
