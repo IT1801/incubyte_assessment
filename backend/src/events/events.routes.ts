@@ -1,16 +1,22 @@
 import { Router } from 'express';
 import { type AuthenticateDeps, createAuthenticate } from '../auth/authenticate.js';
-import type { Db } from '../db/client.js';
-import { listUpcomingEvents } from './events.repository.js';
+import { parseBody } from '../shared/validation.js';
+import { createEventSchema } from './event-input.js';
+import { createEvent, listUpcoming, type EventsServiceDeps } from './events.service.js';
 
-type EventsDeps = AuthenticateDeps & { db: Db };
-type EventRow = Awaited<ReturnType<typeof listUpcomingEvents>>[number];
+type EventsDeps = AuthenticateDeps & EventsServiceDeps;
+type EventRow = Awaited<ReturnType<typeof listUpcoming>>[number];
 
 export function createEventsRouter(deps: EventsDeps): Router {
   const router = Router();
-  router.get('/', createAuthenticate(deps), async (_req, res) => {
-    const rows = await listUpcomingEvents(deps.db, deps.clock.now());
+  const authenticate = createAuthenticate(deps);
+  router.get('/', authenticate, async (_req, res) => {
+    const rows = await listUpcoming(deps);
     res.status(200).json(rows.map(toEventResponse));
+  });
+  router.post('/', authenticate, async (req, res) => {
+    const created = await createEvent(deps, parseBody(createEventSchema, req.body));
+    res.status(201).json(toEventResponse(created));
   });
   return router;
 }

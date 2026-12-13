@@ -18,3 +18,9 @@ export async function insertEventsSkippingExistingCodes(db: Db, rows: NewEvent[]
     .returning({ id: events.id });
   return added.length;
 }
+
+export async function insertEvent(db: Db, row: NewEvent) {
+  const [event] = await db.insert(events).values(row).returning();
+  if (!event) throw new Error('Event insert returned no row');
+  return event;
+}
