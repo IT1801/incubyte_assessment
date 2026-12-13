@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../test/msw-server';
-import { renderSignedIn } from '../../test/render-signed-in';
+import { defaultSession, renderSignedIn } from '../../test/render-signed-in';
 import { EventsPage } from './EventsPage';
 import type { UpcomingEvent } from './types';
 
@@ -93,5 +93,24 @@ describe('EventsPage filters', () => {
     expect(await screen.findAllByRole('article')).toHaveLength(2);
     expect(screen.getByRole('searchbox', { name: 'Search events' })).toHaveValue('');
     expect(screen.queryByText('No events match your filters')).not.toBeInTheDocument();
+  });
+
+  it('keeps the filters in the URL query, applying them on load and updating them as they change', async () => {
+    const searches = useEventsApi();
+    const user = userEvent.setup();
+    renderSignedIn(<EventsPage />, defaultSession, ['/events?q=zeta&category=concert&category=sports&minPrice=10']);
+
+    expect(await screen.findByRole('article', { name: 'Zeta Fest' })).toBeInTheDocument();
+    const firstSearch = searches[0];
+    expect(firstSearch?.searchParams.get('q')).toBe('zeta');
+    expect(firstSearch?.searchParams.getAll('category')).toEqual(['concert', 'sports']);
+    expect(firstSearch?.searchParams.get('minPrice')).toBe('10');
+    expect(screen.getByRole('searchbox', { name: 'Search events' })).toHaveValue('zeta');
+
+    await user.click(screen.getByRole('button', { name: 'Remove filter: Sports' }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('current-url')).toHaveTextContent('/events?q=zeta&category=concert&minPrice=10'),
+    );
   });
 });

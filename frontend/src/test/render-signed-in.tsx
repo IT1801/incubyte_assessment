@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { useEffect, type ReactNode } from 'react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { SessionProvider, useSession } from '../features/auth/SessionProvider';
 import type { AuthSession } from '../features/auth/types';
 import { ToastProvider } from '../ui/Toast';
@@ -21,13 +21,23 @@ function WhenSignedIn({ children }: { children: ReactNode }) {
   return user ? children : null;
 }
 
-export function renderSignedIn(ui: ReactNode, session: AuthSession = defaultSession) {
+function CurrentUrl() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="current-url">{pathname + search}</output>;
+}
+
+export function renderSignedIn(
+  ui: ReactNode,
+  session: AuthSession = defaultSession,
+  initialEntries: string[] = ['/'],
+) {
   return render(
     <SessionProvider>
       <SignedInAs session={session} />
-      <MemoryRouter>
+      <MemoryRouter initialEntries={initialEntries}>
         <ToastProvider>
           <WhenSignedIn>{ui}</WhenSignedIn>
+          <CurrentUrl />
         </ToastProvider>
       </MemoryRouter>
     </SessionProvider>,
