@@ -3,8 +3,9 @@ import { SessionRestoring } from './SessionRestoring';
 import { useSession } from './SessionProvider';
 
 export function RequireAuth() {
-  const { status } = useSession();
+  const { status, hasSessionEnded } = useSession();
   const location = useLocation();
   if (status === 'restoring') return <SessionRestoring />;
-  return status === 'signed-in' ? <Outlet /> : <Navigate to="/login" replace state={{ from: location }} />;
+  if (status === 'signed-in') return <Outlet />;
+  return <Navigate to="/login" replace state={{ from: location, sessionEnded: hasSessionEnded }} />;
 }

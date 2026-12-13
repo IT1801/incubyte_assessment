@@ -62,7 +62,3 @@ function isExpiredToken(error: unknown): boolean {
 function authorizationHeaders(accessToken: string | null): HeadersInit {
   return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
 }
-
-export function getJson<T>(url: string, accessToken: string): Promise<T> {
-  return requestJson(url, { headers: authorizationHeaders(accessToken) });
-}

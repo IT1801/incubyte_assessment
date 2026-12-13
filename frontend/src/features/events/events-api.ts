@@ -1,6 +1,6 @@
-import { getJson } from '../auth/api-client';
+import type { ApiClient } from '../auth/api-client';
 import type { UpcomingEvent } from './types';
 
-export function fetchUpcomingEvents(accessToken: string): Promise<UpcomingEvent[]> {
-  return getJson('/api/events', accessToken);
+export function fetchUpcomingEvents(apiClient: ApiClient): Promise<UpcomingEvent[]> {
+  return apiClient.getJson('/api/events');
 }

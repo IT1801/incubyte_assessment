@@ -9,14 +9,15 @@ export type UpcomingEventsState =
   | { status: 'error' };
 
 export function useUpcomingEvents(): UpcomingEventsState & { reload: () => void } {
-  const { accessToken } = useSession();
+  const { status, apiClient } = useSession();
+  const isSignedIn = status === 'signed-in';
   const [state, setState] = useState<UpcomingEventsState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!accessToken) return;
+    if (!isSignedIn) return;
     let isCurrent = true;
-    fetchUpcomingEvents(accessToken).then(
+    fetchUpcomingEvents(apiClient).then(
       (events) => {
         if (isCurrent) setState({ status: 'loaded', events });
       },
@@ -27,7 +28,7 @@ export function useUpcomingEvents(): UpcomingEventsState & { reload: () => void 
     return () => {
       isCurrent = false;
     };
-  }, [accessToken, attempt]);
+  }, [isSignedIn, apiClient, attempt]);
 
   const reload = useCallback(() => {
     setState({ status: 'loading' });
