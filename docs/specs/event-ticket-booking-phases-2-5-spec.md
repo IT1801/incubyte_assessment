@@ -60,10 +60,10 @@ Everything here follows the decisions in discovery. Where discovery listed an as
 - [x] Deleting an upcoming event marks its confirmed bookings cancelled with reason "Event cancelled", without returning seats (the onEventDeleted wiring from B4).
 
 ### Slice B6: My bookings and cancellation
-- [ ] `GET /api/bookings/me` returns only the caller's bookings, newest first. Each has `{ id, tickets, totalPrice, bookedAt, status, cancelReason, event: { id, code, name, venue, category, startsAt } }`, and cancelled and "Event cancelled" bookings are included.
-- [ ] `POST /api/bookings/:id/cancel` by the owner, before the event starts: the status becomes cancelled, the tickets are returned to seatsAvailable, and the response is 200 with the booking.
-- [ ] Someone else's booking → 403 `FORBIDDEN`. Unknown → 404. Already cancelled → 409 `ALREADY_CANCELLED`. Event started → 409 `EVENT_STARTED`. Seats are unchanged on every error.
-- [ ] Two simultaneous cancels of the same booking: exactly one succeeds and the seats are returned once.
+- [x] `GET /api/bookings/me` returns only the caller's bookings, newest first. Each has `{ id, tickets, totalPrice, bookedAt, status, cancelReason, event: { id, code, name, venue, category, startsAt } }`, and cancelled and "Event cancelled" bookings are included.
+- [x] `POST /api/bookings/:id/cancel` by the owner, before the event starts: the status becomes cancelled, the tickets are returned to seatsAvailable, and the response is 200 with the booking.
+- [x] Someone else's booking → 403 `FORBIDDEN`. Unknown → 404. Already cancelled → 409 `ALREADY_CANCELLED`. Event started → 409 `EVENT_STARTED`. Seats are unchanged on every error.
+- [x] Two simultaneous cancels of the same booking: exactly one succeeds and the seats are returned once.
 
 ### Slice B7: Search (`GET /api/events/search`)
 - [ ] Query params: `q` (part of the name OR venue, case-insensitive), `category` (repeatable; matches any), `from` and `to` (inclusive date range on startsAt; either optional), `minPrice` and `maxPrice` (inclusive, in rupees; either optional).
