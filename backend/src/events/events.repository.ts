@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, isNull, sql } from 'drizzle-orm';
 import type { Db, DbTransaction } from '../db/client.js';
 import { ConflictError } from '../shared/errors.js';
 import { violatesConstraint } from '../shared/db-errors.js';
@@ -73,4 +73,20 @@ export async function softDeleteEvent(db: DbTransaction, id: string, now: Date) 
 
 export async function listAllEvents(db: Db) {
   return db.select().from(events).where(isNull(events.deletedAt)).orderBy(asc(events.startsAt), asc(events.name));
+}
+
+export async function reserveSeats(db: DbTransaction, id: string, now: Date, seats: number) {
+  const [event] = await db
+    .update(events)
+    .set({ seatsAvailable: sql`${events.seatsAvailable} - ${seats}` })
+    .where(
+      and(
+        eq(events.id, id),
+        gte(events.seatsAvailable, seats),
+        gt(events.startsAt, now),
+        isNull(events.deletedAt),
+      ),
+    )
+    .returning({ priceMinor: events.priceMinor });
+  return event;
 }
