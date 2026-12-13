@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import { EventStubCard } from './EventStubCard';
 import type { EventCategory, UpcomingEvent } from './types';
 
@@ -20,7 +21,7 @@ function categoryChipFor(label: string): HTMLElement | null {
 
 describe('EventStubCard', () => {
   it('shows the category, name, venue, date and time, code, price and seats left', () => {
-    render(<EventStubCard event={rockNight} />);
+    render(<EventStubCard event={rockNight} onBook={vi.fn()} />);
     const card = within(screen.getByRole('article'));
 
     expect(card.getByRole('heading', { level: 2, name: 'Rock Night' })).toBeInTheDocument();
@@ -64,5 +65,21 @@ describe('EventStubCard', () => {
       screen.getByText('Sold out').querySelector('svg.lucide-ban[aria-hidden="true"]'),
     ).toBeInTheDocument();
     expect(screen.queryByText(/seats left/i)).not.toBeInTheDocument();
+  });
+
+  it('lets the user pick a ticket count between 1 and the seats left and shows the live total', async () => {
+    const user = userEvent.setup();
+    render(<EventStubCard event={{ ...rockNight, seatsAvailable: 3 }} onBook={vi.fn()} />);
+    const card = within(screen.getByRole('article'));
+    expect(card.getByRole('button', { name: 'Decrease tickets' })).toBeDisabled();
+    expect(card.getByText('Total: ₹1,499.00')).toBeInTheDocument();
+
+    await user.click(card.getByRole('button', { name: 'Increase tickets' }));
+    await user.click(card.getByRole('button', { name: 'Increase tickets' }));
+
+    expect(card.getByLabelText('Tickets')).toHaveValue('3');
+    expect(card.getByText('Total: ₹4,497.00')).toBeInTheDocument();
+    expect(card.getByRole('button', { name: 'Increase tickets' })).toBeDisabled();
+    expect(card.getByRole('button', { name: 'Book' })).toBeEnabled();
   });
 });
