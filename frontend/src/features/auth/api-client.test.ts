@@ -104,4 +104,28 @@ describe('api-client', () => {
       onSessionEndedCalls: 0,
     });
   });
+
+  it('posts a JSON body with the bearer token and retries once with a fresh token after an expired one', async () => {
+    const seen: { authorization: string; body: unknown }[] = [];
+    server.use(
+      http.post('/api/events/event-1/book', async ({ request }) => {
+        const authorization = request.headers.get('Authorization') ?? '';
+        seen.push({ authorization, body: await request.json() });
+        return authorization === 'Bearer fresh-token' ? HttpResponse.json({ id: 'booking-1' }, { status: 201 }) : expiredResponse();
+      }),
+      http.post('/api/auth/refresh', () => HttpResponse.json(refreshedSession)),
+    );
+    const client = createApiClient({ refresh, onRefreshed: vi.fn(), onSessionEnded: vi.fn() });
+    client.setAccessToken('expired-token');
+
+    const result = await client.postJson('/api/events/event-1/book', { tickets: 2 });
+
+    expect({ result, seen }).toEqual({
+      result: { id: 'booking-1' },
+      seen: [
+        { authorization: 'Bearer expired-token', body: { tickets: 2 } },
+        { authorization: 'Bearer fresh-token', body: { tickets: 2 } },
+      ],
+    });
+  });
 });
