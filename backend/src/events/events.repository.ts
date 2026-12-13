@@ -1,4 +1,4 @@
-import { and, asc, eq, gt } from 'drizzle-orm';
+import { and, asc, eq, gt, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { ConflictError } from '../shared/errors.js';
 import { violatesConstraint } from '../shared/db-errors.js';
@@ -50,5 +50,14 @@ export async function updateUpcomingEventById(db: Db, id: string, now: Date, cha
     .where(and(eq(events.id, id), gt(events.startsAt, now)))
     .returning()
     .catch(rejectTakenCode);
+  return event;
+}
+
+export async function addSeatsToUpcomingEvent(db: Db, id: string, now: Date, seats: number) {
+  const [event] = await db
+    .update(events)
+    .set({ seatsAvailable: sql`${events.seatsAvailable} + ${seats}` })
+    .where(and(eq(events.id, id), gt(events.startsAt, now)))
+    .returning();
   return event;
 }

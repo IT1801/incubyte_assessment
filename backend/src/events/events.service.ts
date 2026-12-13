@@ -2,7 +2,7 @@ import type { Db } from '../db/client.js';
 import type { Clock } from '../shared/clock.js';
 import type { CreateEventInput, UpdateEventInput } from './event-input.js';
 import { eventNotFound, eventStarted } from './event-errors.js';
-import { findEventById, insertEvent, updateUpcomingEventById, listUpcomingEvents } from './events.repository.js';
+import { addSeatsToUpcomingEvent, findEventById, insertEvent, updateUpcomingEventById, listUpcomingEvents } from './events.repository.js';
 
 export type EventsServiceDeps = { db: Db; clock: Clock };
 
@@ -19,7 +19,15 @@ export async function updateEvent({ db, clock }: EventsServiceDeps, id: string, 
     startsAt: input.startsAt,
     priceMinor: Math.round(input.price * 100),
   });
-  if (updated) return updated;
+  return updated ?? rejectUnchangedEvent(db, id);
+}
+
+export async function addSeats({ db, clock }: EventsServiceDeps, id: string, seats: number) {
+  const updated = await addSeatsToUpcomingEvent(db, id, clock.now(), seats);
+  return updated ?? rejectUnchangedEvent(db, id);
+}
+
+async function rejectUnchangedEvent(db: Db, id: string): Promise<never> {
   throw (await findEventById(db, id)) ? eventStarted() : eventNotFound();
 }
 
