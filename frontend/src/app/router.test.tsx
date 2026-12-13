@@ -2,7 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { server } from '../test/msw-server';
 import { routes } from './router';
 
@@ -110,5 +110,29 @@ describe('app routes', () => {
     expect(
       screen.queryByRole('heading', { level: 1, name: 'Create your account' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('reloading the Events page keeps a signed-in user signed in by restoring the session', async () => {
+    let refreshCalls = 0;
+    let eventsAuthorization: string | null = null;
+    server.use(
+      http.post('/api/auth/refresh', () => {
+        refreshCalls += 1;
+        return HttpResponse.json({ ...registeredSession, accessToken: 'restored-access-token' });
+      }),
+      http.get('/api/events', ({ request }) => {
+        eventsAuthorization = request.headers.get('Authorization');
+        return HttpResponse.json([]);
+      }),
+    );
+
+    const router = renderAppAt('/events');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/events');
+    expect(screen.queryByRole('heading', { level: 1, name: 'Sign in' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByText('Ana Silva')).toBeInTheDocument();
+    await vi.waitFor(() => expect(eventsAuthorization).toBe('Bearer restored-access-token'));
+    expect(refreshCalls).toBe(1);
   });
 });
