@@ -158,6 +158,37 @@ describe('app routes', () => {
     expect(refreshCalls).toBe(2);
   });
 
+  it('returns the user to the exact page they were on after signing in again from the session-ended message', async () => {
+    const sessionExpired = { error: { code: 'SESSION_EXPIRED', message: 'Please sign in to continue.' } };
+    let refreshCalls = 0;
+    const eventsAuthorizations: (string | null)[] = [];
+    server.use(
+      http.post('/api/auth/refresh', () => {
+        refreshCalls += 1;
+        if (refreshCalls === 1) return HttpResponse.json({ ...registeredSession, accessToken: 'stale-token' });
+        return HttpResponse.json(sessionExpired, { status: 401 });
+      }),
+      http.post('/api/auth/login', () => HttpResponse.json({ ...registeredSession, accessToken: 'fresh-login-token' })),
+      http.get('/api/events', ({ request }) => {
+        const authorization = request.headers.get('Authorization');
+        eventsAuthorizations.push(authorization);
+        if (authorization === 'Bearer fresh-login-token') return HttpResponse.json([]);
+        return HttpResponse.json(sessionExpired, { status: 401 });
+      }),
+    );
+    const user = userEvent.setup();
+    const router = renderAppAt('/events?page=2');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended, please sign in again');
+
+    await signInThroughLoginPage(user);
+
+    expect(router.state.location.pathname).toBe('/events');
+    expect(router.state.location.search).toBe('?page=2');
+    expect(screen.queryByText('Your session has ended, please sign in again')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByText('Ana Silva')).toBeInTheDocument();
+    await vi.waitFor(() => expect(eventsAuthorizations.at(-1)).toBe('Bearer fresh-login-token'));
+  });
+
   it('never writes the access token to localStorage or sessionStorage, whether restored on load or from logging in', async () => {
     const restoredToken = 'restored-secret-token';
     const loginToken = 'login-secret-token';
