@@ -72,4 +72,28 @@ describe('PUT /api/events/:id', () => {
       name: 'Renamed Jazz',
     });
   });
+
+  it('rejects a start time that is not in the future with 400, and refuses to edit an event that has already started with 409 EVENT_STARTED', async () => {
+    const upcoming = await createEvent(db, { code: 'UPCOMING' });
+    const startedAnHourAgo = await createEvent(db, { code: 'STARTED-1', startsAt: new Date(testClock.now().getTime() - 3600_000) });
+    const startingNow = await createEvent(db, { code: 'STARTED-2', startsAt: testClock.now() });
+    const admin = await signInAs(db, 'admin');
+    const put = (id: string, body: object) =>
+      request(app).put(`/api/events/${id}`).set('Authorization', admin.authorization).send(body);
+
+    const pastStart = await put(upcoming.id, { ...changes, startsAt: '2026-02-28T10:00:00.000Z' });
+    const started = await put(startedAnHourAgo.id, changes);
+    const startingExactlyNow = await put(startingNow.id, changes);
+
+    expect({ status: pastStart.status, code: pastStart.body.error.code, fields: Object.keys(pastStart.body.error.fields) }).toEqual({
+      status: 400,
+      code: 'VALIDATION_FAILED',
+      fields: ['startsAt'],
+    });
+    const startedError = { status: 409, body: { error: { code: 'EVENT_STARTED', message: expect.any(String) } } };
+    expect({ status: started.status, body: started.body }).toEqual(startedError);
+    expect({ status: startingExactlyNow.status, body: startingExactlyNow.body }).toEqual(startedError);
+    expect(await db.select().from(events).where(eq(events.id, startedAnHourAgo.id))).toEqual([startedAnHourAgo]);
+    expect(await db.select().from(events).where(eq(events.id, upcoming.id))).toEqual([upcoming]);
+  });
 });
