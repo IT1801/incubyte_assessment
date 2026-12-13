@@ -79,16 +79,16 @@ Spec-writer assumptions (not yet confirmed by the developer; flagged for review)
 
 ## Slice 3: Staying signed in (refresh)
 
-- [ ] Reloading the page keeps a signed-in user signed in without re-entering credentials.
-- [ ] The access token is never written to localStorage or sessionStorage.
-- [ ] When a request is rejected because the access token expired, the app refreshes once and retries the request without the user noticing.
-- [ ] When the refresh fails, the user is sent to login with the message "Your session has ended, please sign in again".
-- [ ] After signing in again from that message, the user returns to the page they were on.
-- [ ] A protected request with an access token older than 15 minutes is rejected as "not logged in".
-- [ ] Refresh exchanges a valid refresh token for a new access token and a new refresh token.
-- [ ] A refresh token that has been exchanged is rejected if used again.
-- [ ] Reusing an exchanged refresh token also revokes all of that user's refresh tokens, so every one of their sessions must log in again.
-- [ ] Refresh is rejected as "not logged in" when the refresh token is missing, malformed, or older than 7 days.
+- [x] Reloading the page keeps a signed-in user signed in without re-entering credentials.
+- [x] The access token is never written to localStorage or sessionStorage.
+- [x] When a request is rejected because the access token expired, the app refreshes once and retries the request without the user noticing.
+- [x] When the refresh fails, the user is sent to login with the message "Your session has ended, please sign in again".
+- [x] After signing in again from that message, the user returns to the page they were on.
+- [x] A protected request with an access token older than 15 minutes is rejected as "not logged in".
+- [x] Refresh exchanges a valid refresh token for a new access token and a new refresh token.
+- [x] A refresh token that has been exchanged is rejected if used again.
+- [x] Reusing an exchanged refresh token also revokes all of that user's refresh tokens, so every one of their sessions must log in again.
+- [x] Refresh is rejected as "not logged in" when the refresh token is missing, malformed, or older than 7 days.
 
 ## Slice 4: Log out
 
