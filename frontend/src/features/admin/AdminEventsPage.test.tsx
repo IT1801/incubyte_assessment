@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
@@ -226,6 +226,36 @@ describe('AdminEventsPage add seats', () => {
 
     expect(within(dialog).getByLabelText('Seats to add')).toHaveAccessibleDescription('Enter a whole number of at least 1');
     expect(wasCalled).toBe(false);
+  });
+});
+
+describe('AdminEventsPage delete event', () => {
+  it('asks for confirmation, warning that confirmed bookings are cancelled, then removes the event', async () => {
+    const user = userEvent.setup();
+    let wasDeleted = false;
+    server.use(
+      http.get('/api/admin/events', () => HttpResponse.json([upcomingEvent, pastEvent])),
+      http.delete('/api/events/event-1', () => {
+        wasDeleted = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderSignedIn(<AdminEventsPage />, adminSession);
+    const table = await screen.findByRole('table', { name: 'Events' });
+
+    await user.click(within(table).getByRole('button', { name: 'Delete Zeta Fest' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Delete event' });
+    expect(within(dialog).getByText(/Zeta Fest/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/ZF-001/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/confirmed bookings will be cancelled/i)).toBeInTheDocument();
+    expect(wasDeleted).toBe(false);
+    await user.click(within(dialog).getByRole('button', { name: 'Delete event' }));
+
+    await waitForElementToBeRemoved(() => within(table).queryByRole('row', { name: /Zeta Fest/ }));
+    expect(wasDeleted).toBe(true);
+    expect(within(table).getByRole('row', { name: /Old Expo/ })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 

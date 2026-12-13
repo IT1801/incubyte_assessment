@@ -147,4 +147,22 @@ describe('api-client', () => {
       seen: { method: 'PUT', authorization: 'Bearer access-token', body: { name: 'Renamed' } },
     });
   });
+
+  it('deletes with the bearer token and accepts an empty 204 response, retrying once after an expired token', async () => {
+    const seenAuthorization: string[] = [];
+    server.use(
+      http.delete('/api/events/event-1', ({ request }) => {
+        const authorization = request.headers.get('Authorization') ?? '';
+        seenAuthorization.push(authorization);
+        return authorization === 'Bearer fresh-token' ? new HttpResponse(null, { status: 204 }) : expiredResponse();
+      }),
+      http.post('/api/auth/refresh', () => HttpResponse.json(refreshedSession)),
+    );
+    const client = createApiClient({ refresh, onRefreshed: vi.fn(), onSessionEnded: vi.fn() });
+    client.setAccessToken('expired-token');
+
+    await expect(client.deleteResource('/api/events/event-1')).resolves.toBeUndefined();
+
+    expect(seenAuthorization).toEqual(['Bearer expired-token', 'Bearer fresh-token']);
+  });
 });
