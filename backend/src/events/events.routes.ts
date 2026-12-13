@@ -16,7 +16,7 @@ export function createEventsRouter(deps: EventsDeps): Router {
     res.status(200).json(rows.map(toEventResponse));
   });
   router.post('/', authenticate, requireAdmin, async (req, res) => {
-    const created = await createEvent(deps, parseBody(createEventSchema, req.body));
+    const created = await createEvent(deps, parseBody(createEventSchema(deps.clock.now()), req.body));
     res.status(201).json(toEventResponse(created));
   });
   return router;
