@@ -28,3 +28,9 @@ export function createEventSchema(now: Date) {
 }
 
 export type CreateEventInput = z.infer<ReturnType<typeof createEventSchema>>;
+
+export function updateEventSchema(now: Date) {
+  return createEventSchema(now).omit({ seatsAvailable: true });
+}
+
+export type UpdateEventInput = z.infer<ReturnType<typeof updateEventSchema>>;

@@ -1,4 +1,4 @@
-import { asc, gt } from 'drizzle-orm';
+import { asc, eq, gt } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { ConflictError } from '../shared/errors.js';
 import { violatesConstraint } from '../shared/db-errors.js';
@@ -38,4 +38,9 @@ function eventCodeTaken(): ConflictError {
   return new ConflictError('EVENT_CODE_TAKEN', 'That event code is already in use', {
     code: 'That event code is already in use',
   });
+}
+
+export async function updateEventById(db: Db, id: string, changes: Partial<NewEvent>) {
+  const [event] = await db.update(events).set(changes).where(eq(events.id, id)).returning();
+  return event;
 }

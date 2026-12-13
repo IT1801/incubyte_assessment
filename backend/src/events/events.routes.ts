@@ -2,8 +2,8 @@ import { Router } from 'express';
 import { type AuthenticateDeps, createAuthenticate } from '../auth/authenticate.js';
 import { requireAdmin } from '../auth/require-admin.js';
 import { parseBody } from '../shared/validation.js';
-import { createEventSchema } from './event-input.js';
-import { createEvent, listUpcoming, type EventsServiceDeps } from './events.service.js';
+import { createEventSchema, updateEventSchema } from './event-input.js';
+import { createEvent, listUpcoming, updateEvent, type EventsServiceDeps } from './events.service.js';
 
 type EventsDeps = AuthenticateDeps & EventsServiceDeps;
 type EventRow = Awaited<ReturnType<typeof listUpcoming>>[number];
@@ -18,6 +18,11 @@ export function createEventsRouter(deps: EventsDeps): Router {
   router.post('/', authenticate, requireAdmin, async (req, res) => {
     const created = await createEvent(deps, parseBody(createEventSchema(deps.clock.now()), req.body));
     res.status(201).json(toEventResponse(created));
+  });
+  router.put('/:id', authenticate, requireAdmin, async (req, res) => {
+    const input = parseBody(updateEventSchema(deps.clock.now()), req.body);
+    const updated = await updateEvent(deps, String(req.params.id), input);
+    res.status(200).json(toEventResponse(updated));
   });
   return router;
 }
