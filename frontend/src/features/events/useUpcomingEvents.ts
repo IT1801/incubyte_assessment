@@ -1,34 +1,39 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ApiError } from '../auth/auth-api';
 import { useSession } from '../auth/SessionProvider';
-import { fetchUpcomingEvents } from './events-api';
+import { fetchEvents } from './events-api';
+import { NO_FILTERS, toSearchParams, type EventFilters } from './filters';
 import type { UpcomingEvent } from './types';
 
 export type UpcomingEventsState =
   | { status: 'loading' }
   | { status: 'loaded'; events: UpcomingEvent[] }
-  | { status: 'error' };
+  | { status: 'error'; message?: string };
 
-export function useUpcomingEvents(): UpcomingEventsState & { reload: () => void } {
+export function useUpcomingEvents(filters: EventFilters = NO_FILTERS): UpcomingEventsState & { reload: () => void } {
   const { status, apiClient } = useSession();
   const isSignedIn = status === 'signed-in';
   const [state, setState] = useState<UpcomingEventsState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const filtersKey = toSearchParams(filters).toString();
 
   useEffect(() => {
     if (!isSignedIn) return;
     let isCurrent = true;
-    fetchUpcomingEvents(apiClient).then(
+    fetchEvents(apiClient, filters).then(
       (events) => {
         if (isCurrent) setState({ status: 'loaded', events });
       },
-      () => {
-        if (isCurrent) setState({ status: 'error' });
+      (error: unknown) => {
+        if (isCurrent) setState({ status: 'error', message: validationMessage(error) });
       },
     );
     return () => {
       isCurrent = false;
     };
-  }, [isSignedIn, apiClient, attempt]);
+    // filtersKey stands for the filters' content, which is new on every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSignedIn, apiClient, attempt, filtersKey]);
 
   const reload = useCallback(() => {
     setState({ status: 'loading' });
@@ -36,4 +41,8 @@ export function useUpcomingEvents(): UpcomingEventsState & { reload: () => void 
   }, []);
 
   return { ...state, reload };
+}
+
+function validationMessage(error: unknown): string | undefined {
+  return error instanceof ApiError && error.code === 'VALIDATION_FAILED' ? error.message : undefined;
 }

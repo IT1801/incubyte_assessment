@@ -3,22 +3,56 @@ import { Ticket } from 'lucide-react';
 import { Alert } from '../../ui/Alert';
 import { useSession } from '../auth/SessionProvider';
 import { Button } from '../../ui/Button';
+import { Drawer } from '../../ui/Drawer';
 import { useToast } from '../../ui/Toast';
 import { TicketStubSkeleton } from '../../ui/TicketStubSkeleton';
 import { bookTickets } from './book-api';
 import { EventStubCard } from './EventStubCard';
+import { FilterPanel } from './FilterPanel';
+import { NO_FILTERS, countActiveFilters, type EventFilters } from './filters';
 import type { UpcomingEvent } from './types';
 import { useUpcomingEvents } from './useUpcomingEvents';
 
 const SKELETON_COUNT = 3;
 
 export function EventsPage() {
-  const upcomingEvents = useUpcomingEvents();
+  const [filters, setFilters] = useState<EventFilters>(NO_FILTERS);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const upcomingEvents = useUpcomingEvents(filters);
+  const activeCount = countActiveFilters(filters);
 
   return (
     <>
       <h1 className="font-display text-3xl font-bold text-text">Events</h1>
-      <UpcomingEventsContent upcomingEvents={upcomingEvents} />
+      <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-start">
+        <aside aria-label="Filters" className="hidden w-70 shrink-0 lg:sticky lg:top-6 lg:block">
+          <FilterPanel filters={filters} onChange={setFilters} />
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <Button type="button" variant="outline" className="self-start lg:hidden" onClick={() => setIsDrawerOpen(true)}>
+            {activeCount > 0 ? `Filters (${activeCount})` : 'Filters'}
+          </Button>
+          <UpcomingEventsContent upcomingEvents={upcomingEvents} />
+        </div>
+      </div>
+      {isDrawerOpen && (
+        <Drawer
+          title="Filters"
+          onClose={() => setIsDrawerOpen(false)}
+          footer={
+            <>
+              <Button type="button" variant="outline" onClick={() => setFilters(NO_FILTERS)}>
+                Reset
+              </Button>
+              <Button type="button" onClick={() => setIsDrawerOpen(false)}>
+                Apply
+              </Button>
+            </>
+          }
+        >
+          <FilterPanel filters={filters} onChange={setFilters} />
+        </Drawer>
+      )}
     </>
   );
 }
@@ -28,13 +62,13 @@ function UpcomingEventsContent({ upcomingEvents }: { upcomingEvents: ReturnType<
     case 'loading':
       return <LoadingEvents />;
     case 'error':
-      return <EventsLoadError onRetry={upcomingEvents.reload} />;
+      return <EventsLoadError message={upcomingEvents.message} onRetry={upcomingEvents.reload} />;
     case 'loaded':
       return <UpcomingEventList events={upcomingEvents.events} />;
   }
 }
 
-function EventsLoadError({ onRetry }: { onRetry: () => void }) {
+function EventsLoadError({ message, onRetry }: { message?: string; onRetry: () => void }) {
   return (
     <Alert
       action={
@@ -43,7 +77,7 @@ function EventsLoadError({ onRetry }: { onRetry: () => void }) {
         </Button>
       }
     >
-      Could not load events.
+      {message ?? 'Could not load events.'}
     </Alert>
   );
 }
