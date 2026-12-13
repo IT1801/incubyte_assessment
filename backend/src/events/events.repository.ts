@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { ConflictError } from '../shared/errors.js';
 import { violatesConstraint } from '../shared/db-errors.js';
@@ -8,7 +8,7 @@ export async function listUpcomingEvents(db: Db, now: Date) {
   return db
     .select()
     .from(events)
-    .where(gt(events.startsAt, now))
+    .where(and(gt(events.startsAt, now), isNull(events.deletedAt)))
     .orderBy(asc(events.startsAt), asc(events.name));
 }
 
@@ -39,7 +39,7 @@ function rejectTakenCode(error: unknown): never {
 }
 
 export async function findEventById(db: Db, id: string) {
-  const [event] = await db.select().from(events).where(eq(events.id, id));
+  const [event] = await db.select().from(events).where(and(eq(events.id, id), isNull(events.deletedAt)));
   return event;
 }
 
@@ -47,7 +47,7 @@ export async function updateUpcomingEventById(db: Db, id: string, now: Date, cha
   const [event] = await db
     .update(events)
     .set(changes)
-    .where(and(eq(events.id, id), gt(events.startsAt, now)))
+    .where(and(eq(events.id, id), gt(events.startsAt, now), isNull(events.deletedAt)))
     .returning()
     .catch(rejectTakenCode);
   return event;
@@ -57,7 +57,16 @@ export async function addSeatsToUpcomingEvent(db: Db, id: string, now: Date, sea
   const [event] = await db
     .update(events)
     .set({ seatsAvailable: sql`${events.seatsAvailable} + ${seats}` })
-    .where(and(eq(events.id, id), gt(events.startsAt, now)))
+    .where(and(eq(events.id, id), gt(events.startsAt, now), isNull(events.deletedAt)))
     .returning();
+  return event;
+}
+
+export async function softDeleteEvent(db: Db, id: string, now: Date) {
+  const [event] = await db
+    .update(events)
+    .set({ deletedAt: now })
+    .where(and(eq(events.id, id), isNull(events.deletedAt)))
+    .returning({ startsAt: events.startsAt });
   return event;
 }

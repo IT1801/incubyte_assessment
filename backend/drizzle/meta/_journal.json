@@ -57,6 +57,13 @@
       "when": 1797120440602,
       "tag": "0007_add_refresh_token_rotation_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797147994111,
+      "tag": "0008_events_soft_delete",
+      "breakpoints": true
     }
   ]
 }

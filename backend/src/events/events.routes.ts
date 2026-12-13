@@ -3,7 +3,7 @@ import { type AuthenticateDeps, createAuthenticate } from '../auth/authenticate.
 import { requireAdmin } from '../auth/require-admin.js';
 import { parseBody, parseIdParam } from '../shared/validation.js';
 import { addSeatsSchema, createEventSchema, updateEventSchema } from './event-input.js';
-import { addSeats, createEvent, listUpcoming, updateEvent, type EventsServiceDeps } from './events.service.js';
+import { addSeats, createEvent, deleteEvent, listUpcoming, updateEvent, type EventsServiceDeps } from './events.service.js';
 
 type EventsDeps = AuthenticateDeps & EventsServiceDeps;
 type EventRow = Awaited<ReturnType<typeof listUpcoming>>[number];
@@ -28,6 +28,10 @@ export function createEventsRouter(deps: EventsDeps): Router {
     const { seats } = parseBody(addSeatsSchema, req.body);
     const updated = await addSeats(deps, parseIdParam(req.params.id, 'Event not found'), seats);
     res.status(200).json(toEventResponse(updated));
+  });
+  router.delete('/:id', authenticate, requireAdmin, async (req, res) => {
+    await deleteEvent(deps, parseIdParam(req.params.id, 'Event not found'));
+    res.status(204).end();
   });
   return router;
 }

@@ -15,6 +15,7 @@ export const events = pgTable(
     startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
     priceMinor: integer('price_minor').notNull(),
     seatsAvailable: integer('seats_available').notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
   (table) => [
     check('events_seats_available_not_negative', sql`${table.seatsAvailable} >= 0`),
