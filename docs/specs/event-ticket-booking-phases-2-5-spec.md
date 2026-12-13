@@ -36,7 +36,7 @@ Everything here follows the decisions in discovery. Where discovery listed an as
 - [x] Changing the code to one used by another event (in any letter case) → 409 `EVENT_CODE_TAKEN`. Keeping the event's own code is allowed.
 - [x] startsAt can only be set to the future (400 otherwise). An event that has already started can't be edited (409 `EVENT_STARTED`).
 - [x] Non-admin → 403. Unknown id → 404.
-- [ ] A price change does not alter existing bookings' totals (tested once bookings exist, in Slice B5).
+- [x] A price change does not alter existing bookings' totals (tested once bookings exist, in Slice B5).
 
 ### Slice B3: Admin adds seats (`POST /api/events/:id/add-seats`, body `{ "seats": 50 }`)
 - [x] seatsAvailable increases by `seats`; the response is 200 with the event.
@@ -47,17 +47,17 @@ Everything here follows the decisions in discovery. Where discovery listed an as
 - [x] Delete is a soft delete (`deleted_at`), and the response is 204. A deleted event disappears from `GET /api/events` and from search, and can't be edited, booked or have seats added (404).
 - [x] Non-admin → 403. Unknown or already-deleted id → 404.
 - [x] `GET /api/admin/events` (admin only) lists all non-deleted events, past ones included, with `isPast`, soonest first.
-- [ ] Deleting cancels the event's confirmed bookings with reason "Event cancelled", and their seats are not returned. This is implemented through the injected `onEventDeleted(eventId, tx)` callback, so `events/` never imports `bookings/`. Finished in Slice B5 once bookings exist. Deleting an event that has already started hides it but leaves its bookings unchanged.
+- [x] Deleting cancels the event's confirmed bookings with reason "Event cancelled", and their seats are not returned. This is implemented through the injected `onEventDeleted(eventId, tx)` callback, so `events/` never imports `bookings/`. Finished in Slice B5 once bookings exist. Deleting an event that has already started hides it but leaves its bookings unchanged.
 
 ### Slice B5: Booking (`POST /api/events/:id/book`, body `{ "tickets": 2 }`)
-- [ ] A user books N tickets: the response is 201 with `{ id, eventId, tickets, totalPrice, bookedAt, status: "confirmed" }`, and seatsAvailable drops by N. totalPrice = the price at booking time × tickets (integer paise maths; returned in rupees).
-- [ ] tickets must be a whole number ≥ 1 (400 `VALIDATION_FAILED`, seats unchanged).
-- [ ] More tickets than seats available → 409 `NOT_ENOUGH_SEATS`, seats unchanged.
-- [ ] An event that has started → 409 `EVENT_STARTED`. A deleted or unknown event → 404.
-- [ ] Race: firing N simultaneous requests for the last seats lets exactly one succeed; the rest get 409 `NOT_ENOUGH_SEATS`, and seats never go below 0. This uses one conditional `UPDATE ... WHERE seats_available >= n AND starts_at > now AND deleted_at IS NULL`, with the CHECK constraint as a safety net.
-- [ ] The same user can book the same event more than once (separate bookings). An admin can book too.
-- [ ] Changing the event price later leaves an existing booking's totalPrice unchanged.
-- [ ] Deleting an upcoming event marks its confirmed bookings cancelled with reason "Event cancelled", without returning seats (the onEventDeleted wiring from B4).
+- [x] A user books N tickets: the response is 201 with `{ id, eventId, tickets, totalPrice, bookedAt, status: "confirmed" }`, and seatsAvailable drops by N. totalPrice = the price at booking time × tickets (integer paise maths; returned in rupees).
+- [x] tickets must be a whole number ≥ 1 (400 `VALIDATION_FAILED`, seats unchanged).
+- [x] More tickets than seats available → 409 `NOT_ENOUGH_SEATS`, seats unchanged.
+- [x] An event that has started → 409 `EVENT_STARTED`. A deleted or unknown event → 404.
+- [x] Race: firing N simultaneous requests for the last seats lets exactly one succeed; the rest get 409 `NOT_ENOUGH_SEATS`, and seats never go below 0. This uses one conditional `UPDATE ... WHERE seats_available >= n AND starts_at > now AND deleted_at IS NULL`, with the CHECK constraint as a safety net.
+- [x] The same user can book the same event more than once (separate bookings). An admin can book too.
+- [x] Changing the event price later leaves an existing booking's totalPrice unchanged.
+- [x] Deleting an upcoming event marks its confirmed bookings cancelled with reason "Event cancelled", without returning seats (the onEventDeleted wiring from B4).
 
 ### Slice B6: My bookings and cancellation
 - [ ] `GET /api/bookings/me` returns only the caller's bookings, newest first. Each has `{ id, tickets, totalPrice, bookedAt, status, cancelReason, event: { id, code, name, venue, category, startsAt } }`, and cancelled and "Event cancelled" bookings are included.
