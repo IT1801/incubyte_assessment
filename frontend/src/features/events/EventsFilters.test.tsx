@@ -61,4 +61,37 @@ describe('EventsPage filters', () => {
     expect(screen.getByRole('button', { name: 'Concert' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Filters (2)' })).toBeInTheDocument();
   });
+
+  it('shows active filters as removable chips and refetches when one is removed', async () => {
+    const searches = useEventsApi();
+    const user = userEvent.setup();
+    renderSignedIn(<EventsPage />);
+    await screen.findAllByRole('article');
+    await user.click(screen.getByRole('button', { name: 'Concert' }));
+    await user.click(screen.getByRole('button', { name: 'Sports' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Remove filter: Concert' }));
+
+    await waitFor(() => {
+      const lastSearch = searches[searches.length - 1];
+      expect(lastSearch?.searchParams.getAll('category')).toEqual(['sports']);
+    });
+    expect(screen.queryByRole('button', { name: 'Remove filter: Concert' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove filter: Sports' })).toBeInTheDocument();
+  });
+
+  it("shows 'No events match your filters' with a Clear filters button that resets everything", async () => {
+    useEventsApi([]);
+    const user = userEvent.setup();
+    renderSignedIn(<EventsPage />);
+    await screen.findAllByRole('article');
+    await user.type(screen.getByRole('searchbox', { name: 'Search events' }), 'nothing');
+
+    expect(await screen.findByText('No events match your filters')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+
+    expect(await screen.findAllByRole('article')).toHaveLength(2);
+    expect(screen.getByRole('searchbox', { name: 'Search events' })).toHaveValue('');
+    expect(screen.queryByText('No events match your filters')).not.toBeInTheDocument();
+  });
 });
