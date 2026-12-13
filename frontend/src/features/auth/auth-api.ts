@@ -44,6 +44,10 @@ export async function requestJson<T>(url: string, init: RequestInit): Promise<T>
   return response.json();
 }
 
+export async function requestNoContent(url: string, init: RequestInit): Promise<void> {
+  await request(url, init);
+}
+
 async function request(url: string, init: RequestInit): Promise<Response> {
   const response = await fetch(url, init).catch(() => {
     throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE);

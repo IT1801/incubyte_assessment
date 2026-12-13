@@ -1,4 +1,4 @@
-import { ApiError, requestJson } from './auth-api';
+import { ApiError, requestJson, requestNoContent } from './auth-api';
 import type { AuthSession } from './types';
 
 type ApiClientOptions = {
@@ -12,6 +12,7 @@ export type ApiClient = {
   getJson<T>(url: string): Promise<T>;
   postJson<T>(url: string, body?: unknown): Promise<T>;
   putJson<T>(url: string, body: unknown): Promise<T>;
+  deleteResource(url: string): Promise<void>;
 };
 
 export function createApiClient({ refresh, onRefreshed, onSessionEnded }: ApiClientOptions): ApiClient {
@@ -37,17 +38,19 @@ export function createApiClient({ refresh, onRefreshed, onSessionEnded }: ApiCli
     throw error;
   }
 
-  function sendAuthorized<T>(url: string, init: RequestInit = {}): Promise<T> {
-    return requestJson(url, { ...init, headers: { ...init.headers, ...authorizationHeaders(accessToken) } });
+  type Send<T> = (url: string, init: RequestInit) => Promise<T>;
+
+  function sendAuthorized<T>(send: Send<T>, url: string, init: RequestInit): Promise<T> {
+    return send(url, { ...init, headers: { ...init.headers, ...authorizationHeaders(accessToken) } });
   }
 
-  async function sendWithRefresh<T>(url: string, init?: RequestInit): Promise<T> {
+  async function sendWithRefresh<T>(url: string, init: RequestInit = {}, send: Send<T> = requestJson): Promise<T> {
     try {
-      return await sendAuthorized<T>(url, init);
+      return await sendAuthorized(send, url, init);
     } catch (error) {
       if (!isExpiredToken(error)) throw error;
       await refreshAccessToken();
-      return sendAuthorized<T>(url, init);
+      return sendAuthorized(send, url, init);
     }
   }
 
@@ -63,6 +66,9 @@ export function createApiClient({ refresh, onRefreshed, onSessionEnded }: ApiCli
     },
     putJson<T>(url: string, body: unknown): Promise<T> {
       return sendWithRefresh<T>(url, jsonRequest('PUT', body));
+    },
+    deleteResource(url: string): Promise<void> {
+      return sendWithRefresh(url, { method: 'DELETE' }, requestNoContent);
     },
   };
 }

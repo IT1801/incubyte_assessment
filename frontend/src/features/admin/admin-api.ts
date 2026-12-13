@@ -40,3 +40,7 @@ export function updateEvent(apiClient: ApiClient, eventId: string, details: Even
 export function addSeats(apiClient: ApiClient, eventId: string, seats: number): Promise<AdminEvent> {
   return apiClient.postJson(`/api/events/${eventId}/add-seats`, { seats });
 }
+
+export function deleteEvent(apiClient: ApiClient, eventId: string): Promise<void> {
+  return apiClient.deleteResource(`/api/events/${eventId}`);
+}

@@ -5,8 +5,9 @@ import { CategoryChip } from '../../ui/CategoryChip';
 import { useToast } from '../../ui/Toast';
 import { formatEventDate, formatPrice } from '../../ui/format';
 import { useSession } from '../auth/SessionProvider';
-import { addSeats, createEvent, fetchAdminEvents, updateEvent, type AdminEvent, type EventDetails } from './admin-api';
+import { addSeats, createEvent, deleteEvent, fetchAdminEvents, updateEvent, type AdminEvent, type EventDetails } from './admin-api';
 import { AddSeatsDialog } from './AddSeatsDialog';
+import { DeleteEventDialog } from './DeleteEventDialog';
 import { EventForm } from './EventForm';
 
 type EventsState = { status: 'loading' } | { status: 'loaded'; events: AdminEvent[] } | { status: 'error' };
@@ -61,6 +62,7 @@ function ManagedEvents({ initialEvents }: { initialEvents: AdminEvent[] }) {
   const [isAdding, setIsAdding] = useState(false);
   const [editing, setEditing] = useState<AdminEvent | null>(null);
   const [addingSeatsTo, setAddingSeatsTo] = useState<AdminEvent | null>(null);
+  const [deleting, setDeleting] = useState<AdminEvent | null>(null);
 
   async function addEvent(details: EventDetails, seatsAvailable: number | undefined) {
     const created = await createEvent(apiClient, { ...details, seatsAvailable: seatsAvailable ?? 0 });
@@ -83,7 +85,14 @@ function ManagedEvents({ initialEvents }: { initialEvents: AdminEvent[] }) {
     showToast('Seats added');
   }
 
-  const rowActions = { onEdit: setEditing, onAddSeats: setAddingSeatsTo };
+  async function confirmDelete(event: AdminEvent) {
+    await deleteEvent(apiClient, event.id);
+    setEvents((current) => current.filter((item) => item.id !== event.id));
+    setDeleting(null);
+    showToast('Event deleted');
+  }
+
+  const rowActions = { onEdit: setEditing, onAddSeats: setAddingSeatsTo, onDelete: setDeleting };
 
   return (
     <div className="mt-6 flex flex-col gap-4">
@@ -93,6 +102,9 @@ function ManagedEvents({ initialEvents }: { initialEvents: AdminEvent[] }) {
       <EventsTable events={events} {...rowActions} />
       <EventCards events={events} {...rowActions} />
       {isAdding && <EventForm title="Add event" onSubmit={addEvent} onClose={() => setIsAdding(false)} />}
+      {deleting && (
+        <DeleteEventDialog event={deleting} onDelete={() => confirmDelete(deleting)} onClose={() => setDeleting(null)} />
+      )}
       {addingSeatsTo && (
         <AddSeatsDialog
           event={addingSeatsTo}
@@ -124,7 +136,10 @@ function PastLabel() {
   );
 }
 
-type RowActions = { onEdit: (event: AdminEvent) => void; onAddSeats: (event: AdminEvent) => void };
+type RowActions = {
+  onEdit: (event: AdminEvent) => void; onAddSeats: (event: AdminEvent) => void;
+  onDelete: (event: AdminEvent) => void;
+};
 
 function EventsTable({ events, ...actions }: { events: AdminEvent[] } & RowActions) {
   return (
@@ -195,7 +210,7 @@ function EventCard({ event, ...actions }: { event: AdminEvent } & RowActions) {
   );
 }
 
-function EventActions({ event, onEdit, onAddSeats }: { event: AdminEvent } & RowActions) {
+function EventActions({ event, onEdit, onAddSeats, onDelete }: { event: AdminEvent } & RowActions) {
   return (
     <div className="flex gap-2">
       <Button type="button" variant="outline" aria-label={`Edit ${event.name}`} onClick={() => onEdit(event)}>
@@ -203,6 +218,9 @@ function EventActions({ event, onEdit, onAddSeats }: { event: AdminEvent } & Row
       </Button>
       <Button type="button" variant="outline" aria-label={`Add seats to ${event.name}`} onClick={() => onAddSeats(event)}>
         Add seats
+      </Button>
+      <Button type="button" variant="destructive" aria-label={`Delete ${event.name}`} onClick={() => onDelete(event)}>
+        Delete
       </Button>
     </div>
   );
