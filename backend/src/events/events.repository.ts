@@ -70,3 +70,7 @@ export async function softDeleteEvent(db: Db, id: string, now: Date) {
     .returning({ startsAt: events.startsAt });
   return event;
 }
+
+export async function listAllEvents(db: Db) {
+  return db.select().from(events).where(isNull(events.deletedAt)).orderBy(asc(events.startsAt), asc(events.name));
+}

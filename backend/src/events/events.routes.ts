@@ -3,7 +3,7 @@ import { type AuthenticateDeps, createAuthenticate } from '../auth/authenticate.
 import { requireAdmin } from '../auth/require-admin.js';
 import { parseBody, parseIdParam } from '../shared/validation.js';
 import { addSeatsSchema, createEventSchema, updateEventSchema } from './event-input.js';
-import { addSeats, createEvent, deleteEvent, listUpcoming, updateEvent, type EventsServiceDeps } from './events.service.js';
+import { addSeats, listAllForAdmin, createEvent, deleteEvent, listUpcoming, updateEvent, type EventsServiceDeps } from './events.service.js';
 
 type EventsDeps = AuthenticateDeps & EventsServiceDeps;
 type EventRow = Awaited<ReturnType<typeof listUpcoming>>[number];
@@ -47,4 +47,13 @@ function toEventResponse(row: EventRow) {
     price: row.priceMinor / 100,
     seatsAvailable: row.seatsAvailable,
   };
+}
+
+export function createAdminEventsRouter(deps: EventsDeps): Router {
+  const router = Router();
+  router.get('/', createAuthenticate(deps), requireAdmin, async (_req, res) => {
+    const rows = await listAllForAdmin(deps);
+    res.status(200).json(rows.map((row) => ({ ...toEventResponse(row), isPast: row.isPast })));
+  });
+  return router;
 }

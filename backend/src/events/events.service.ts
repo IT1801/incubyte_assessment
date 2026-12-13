@@ -2,7 +2,7 @@ import type { Db } from '../db/client.js';
 import type { Clock } from '../shared/clock.js';
 import type { CreateEventInput, UpdateEventInput } from './event-input.js';
 import { eventNotFound, eventStarted } from './event-errors.js';
-import { addSeatsToUpcomingEvent, findEventById, insertEvent, softDeleteEvent, updateUpcomingEventById, listUpcomingEvents } from './events.repository.js';
+import { addSeatsToUpcomingEvent, listAllEvents, findEventById, insertEvent, softDeleteEvent, updateUpcomingEventById, listUpcomingEvents } from './events.repository.js';
 
 export type EventsServiceDeps = { db: Db; clock: Clock };
 
@@ -46,4 +46,10 @@ export function createEvent({ db }: EventsServiceDeps, input: CreateEventInput) 
 export async function deleteEvent({ db, clock }: EventsServiceDeps, id: string): Promise<void> {
   const deleted = await softDeleteEvent(db, id, clock.now());
   if (!deleted) throw eventNotFound();
+}
+
+export async function listAllForAdmin({ db, clock }: EventsServiceDeps) {
+  const now = clock.now();
+  const rows = await listAllEvents(db);
+  return rows.map((row) => ({ ...row, isPast: row.startsAt <= now }));
 }
