@@ -18,6 +18,7 @@ export function EventStubCard({ event, isBooking = false, onBook }: EventStubCar
   const nameId = useId();
   const [requestedTickets, setTickets] = useState(1);
   const tickets = Math.max(MIN_TICKETS, Math.min(requestedTickets, event.seatsAvailable));
+  const isBookable = !hasStarted(event) && event.seatsAvailable > 0;
   return (
     <TicketStub
       labelledBy={nameId}
@@ -49,19 +50,33 @@ export function EventStubCard({ event, isBooking = false, onBook }: EventStubCar
           ) : (
             <SeatsLeftBadge seatsLeft={event.seatsAvailable} />
           )}
-          <TicketStepper value={tickets} max={event.seatsAvailable} onChange={setTickets} />
-          <p aria-live="polite" className="text-sm font-semibold text-text tabular-nums">
-            Total: {formatPrice(event.price * tickets)}
-          </p>
+          {isBookable && (
+            <>
+              <TicketStepper value={tickets} max={event.seatsAvailable} onChange={setTickets} />
+              <p aria-live="polite" className="text-sm font-semibold text-text tabular-nums">
+                Total: {formatPrice(event.price * tickets)}
+              </p>
+            </>
+          )}
           <Button
             type="button"
-            disabled={isBooking || !isValidTicketCount(tickets, event.seatsAvailable)}
+            disabled={!isBookable || isBooking || !isValidTicketCount(tickets, event.seatsAvailable)}
             onClick={() => onBook(tickets)}
           >
-            {isBooking ? 'Booking…' : 'Book'}
+            {bookButtonLabel(event, isBooking)}
           </Button>
         </>
       }
     />
   );
+}
+
+function hasStarted(event: UpcomingEvent): boolean {
+  return new Date(event.startsAt).getTime() <= Date.now();
+}
+
+function bookButtonLabel(event: UpcomingEvent, isBooking: boolean): string {
+  if (hasStarted(event)) return 'Event started';
+  if (event.seatsAvailable === 0) return 'Sold out';
+  return isBooking ? 'Booking…' : 'Book';
 }
