@@ -84,6 +84,27 @@ describe('app routes', () => {
     expect(screen.queryByRole('heading', { level: 1, name: 'Events' })).not.toBeInTheDocument();
   });
 
+  it('sends a brand-new visitor whose session cannot be restored to login without a session-ended message', async () => {
+    let refreshCalls = 0;
+    server.use(
+      http.post('/api/auth/refresh', () => {
+        refreshCalls += 1;
+        return HttpResponse.json(
+          { error: { code: 'SESSION_EXPIRED', message: 'Please sign in to continue.' } },
+          { status: 401 },
+        );
+      }),
+    );
+
+    const router = renderAppAt('/events');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(refreshCalls).toBe(1);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText('Your session has ended, please sign in again')).not.toBeInTheDocument();
+  });
+
   it('sends a signed-in user who opens /login to the Events page', async () => {
     server.use(http.post('/api/auth/login', () => HttpResponse.json(registeredSession)));
     const user = userEvent.setup();
