@@ -130,4 +130,13 @@ describe('MyBookingsPage', () => {
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('This event has already started.');
   });
+
+  it("shows 'No bookings yet' with a link to Events when there are no bookings", async () => {
+    server.use(http.get('/api/bookings/me', () => HttpResponse.json([])));
+
+    renderSignedIn(<MyBookingsPage />);
+
+    expect(await screen.findByText('No bookings yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/events');
+  });
 });
