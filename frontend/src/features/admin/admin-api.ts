@@ -17,3 +17,17 @@ export type AdminEvent = {
 export function fetchAdminEvents(apiClient: ApiClient): Promise<AdminEvent[]> {
   return apiClient.getJson('/api/admin/events');
 }
+
+export type NewEventInput = {
+  code: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  startsAt: string;
+  price: number;
+  seatsAvailable: number;
+};
+
+export function createEvent(apiClient: ApiClient, input: NewEventInput): Promise<AdminEvent> {
+  return apiClient.postJson('/api/events', input);
+}

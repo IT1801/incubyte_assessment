@@ -1,9 +1,12 @@
 import { useEffect, useId, useState } from 'react';
 import { Alert } from '../../ui/Alert';
+import { Button } from '../../ui/Button';
 import { CategoryChip } from '../../ui/CategoryChip';
+import { useToast } from '../../ui/Toast';
 import { formatEventDate, formatPrice } from '../../ui/format';
 import { useSession } from '../auth/SessionProvider';
-import { fetchAdminEvents, type AdminEvent } from './admin-api';
+import { createEvent, fetchAdminEvents, type AdminEvent, type NewEventInput } from './admin-api';
+import { EventForm } from './EventForm';
 
 type EventsState = { status: 'loading' } | { status: 'loaded'; events: AdminEvent[] } | { status: 'error' };
 
@@ -46,13 +49,37 @@ function AdminEventsContent({ state }: { state: EventsState }) {
     case 'error':
       return <Alert>Could not load events.</Alert>;
     case 'loaded':
-      return (
-        <div className="mt-6">
-          <EventsTable events={state.events} />
-          <EventCards events={state.events} />
-        </div>
-      );
+      return <ManagedEvents initialEvents={state.events} />;
   }
+}
+
+function ManagedEvents({ initialEvents }: { initialEvents: AdminEvent[] }) {
+  const { apiClient } = useSession();
+  const showToast = useToast();
+  const [events, setEvents] = useState(initialEvents);
+  const [isAdding, setIsAdding] = useState(false);
+
+  async function addEvent(input: NewEventInput) {
+    const created = await createEvent(apiClient, input);
+    setEvents((current) => [...current, created].sort(bySoonestFirst));
+    setIsAdding(false);
+    showToast('Event created');
+  }
+
+  return (
+    <div className="mt-6 flex flex-col gap-4">
+      <Button type="button" className="self-start" onClick={() => setIsAdding(true)}>
+        Add event
+      </Button>
+      <EventsTable events={events} />
+      <EventCards events={events} />
+      {isAdding && <EventForm title="Add event" onSubmit={addEvent} onClose={() => setIsAdding(false)} />}
+    </div>
+  );
+}
+
+function bySoonestFirst(a: AdminEvent, b: AdminEvent): number {
+  return new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime();
 }
 
 function PastLabel() {

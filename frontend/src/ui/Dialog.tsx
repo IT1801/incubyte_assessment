@@ -36,7 +36,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex w-full max-w-md flex-col gap-4 rounded-xl bg-surface p-6 text-text"
+        className="flex max-h-[90vh] w-full max-w-md flex-col overflow-y-auto gap-4 rounded-xl bg-surface p-6 text-text"
       >
         <h2 id={titleId} className="font-display text-xl font-semibold">
           {title}
