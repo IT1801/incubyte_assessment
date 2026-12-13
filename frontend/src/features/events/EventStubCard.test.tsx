@@ -10,7 +10,7 @@ const rockNight: UpcomingEvent = {
   name: 'Rock Night',
   venue: 'Arena One',
   category: 'concert',
-  startsAt: new Date(2026, 2, 14, 19, 30).toISOString(),
+  startsAt: new Date(2027, 2, 14, 19, 30).toISOString(),
   price: 1499,
   seatsAvailable: 42,
 };
@@ -26,7 +26,7 @@ describe('EventStubCard', () => {
 
     expect(card.getByRole('heading', { level: 2, name: 'Rock Night' })).toBeInTheDocument();
     expect(card.getByText('Arena One')).toBeInTheDocument();
-    expect(card.getByText('Sat, 14 Mar 2026 · 19:30')).toBeInTheDocument();
+    expect(card.getByText('Sun, 14 Mar 2027 · 19:30')).toBeInTheDocument();
     expect(card.getByText('ROCK-2026')).toBeInTheDocument();
     expect(card.getByText('₹1,499.00')).toBeInTheDocument();
     expect(
