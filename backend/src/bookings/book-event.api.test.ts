@@ -59,4 +59,23 @@ describe('POST /api/events/:id/book', () => {
       }),
     ]);
   });
+
+  it('rejects a ticket count that is not a whole number of at least 1 with 400 VALIDATION_FAILED, seats unchanged', async () => {
+    const event = await createEvent(db, { seatsAvailable: 10 });
+    const user = await signInAs(db, 'user');
+    const invalidBodies = [{ tickets: 0 }, { tickets: -1 }, { tickets: 1.5 }, { tickets: '2' }, {}];
+
+    const responses = [];
+    for (const body of invalidBodies) {
+      const response = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set('Authorization', user.authorization)
+        .send(body);
+      responses.push({ status: response.status, code: response.body.error?.code, fields: Object.keys(response.body.error?.fields ?? {}) });
+    }
+
+    expect(responses).toEqual(invalidBodies.map(() => ({ status: 400, code: 'VALIDATION_FAILED', fields: ['tickets'] })));
+    expect(await seatsOf(event.id)).toBe(10);
+    expect(await db.select().from(bookings)).toEqual([]);
+  });
 });
