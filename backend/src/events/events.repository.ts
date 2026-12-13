@@ -1,4 +1,4 @@
-import { asc, eq, gt } from 'drizzle-orm';
+import { and, asc, eq, gt } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { ConflictError } from '../shared/errors.js';
 import { violatesConstraint } from '../shared/db-errors.js';
@@ -38,11 +38,16 @@ function rejectTakenCode(error: unknown): never {
   });
 }
 
-export async function updateEventById(db: Db, id: string, changes: Partial<NewEvent>) {
+export async function findEventById(db: Db, id: string) {
+  const [event] = await db.select().from(events).where(eq(events.id, id));
+  return event;
+}
+
+export async function updateUpcomingEventById(db: Db, id: string, now: Date, changes: Partial<NewEvent>) {
   const [event] = await db
     .update(events)
     .set(changes)
-    .where(eq(events.id, id))
+    .where(and(eq(events.id, id), gt(events.startsAt, now)))
     .returning()
     .catch(rejectTakenCode);
   return event;

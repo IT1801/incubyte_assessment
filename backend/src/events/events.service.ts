@@ -1,7 +1,8 @@
 import type { Db } from '../db/client.js';
 import type { Clock } from '../shared/clock.js';
 import type { CreateEventInput, UpdateEventInput } from './event-input.js';
-import { insertEvent, updateEventById, listUpcomingEvents } from './events.repository.js';
+import { eventNotFound, eventStarted } from './event-errors.js';
+import { findEventById, insertEvent, updateUpcomingEventById, listUpcomingEvents } from './events.repository.js';
 
 export type EventsServiceDeps = { db: Db; clock: Clock };
 
@@ -9,8 +10,8 @@ export function listUpcoming({ db, clock }: EventsServiceDeps) {
   return listUpcomingEvents(db, clock.now());
 }
 
-export async function updateEvent({ db }: EventsServiceDeps, id: string, input: UpdateEventInput) {
-  const updated = await updateEventById(db, id, {
+export async function updateEvent({ db, clock }: EventsServiceDeps, id: string, input: UpdateEventInput) {
+  const updated = await updateUpcomingEventById(db, id, clock.now(), {
     code: input.code.toUpperCase(),
     name: input.name,
     venue: input.venue,
@@ -18,8 +19,8 @@ export async function updateEvent({ db }: EventsServiceDeps, id: string, input: 
     startsAt: input.startsAt,
     priceMinor: Math.round(input.price * 100),
   });
-  if (!updated) throw new Error('Event update returned no row');
-  return updated;
+  if (updated) return updated;
+  throw (await findEventById(db, id)) ? eventStarted() : eventNotFound();
 }
 
 export function createEvent({ db }: EventsServiceDeps, input: CreateEventInput) {
