@@ -132,4 +132,37 @@ describe('POST /api/events/:id/book', () => {
     expect([await seatsOf(started.id), await seatsOf(startingNow.id), await seatsOf(deleted.id)]).toEqual([10, 10, 10]);
     expect(await db.select().from(bookings)).toEqual([]);
   });
+
+  it('lets exactly one of many simultaneous requests win the last seat; the rest get NOT_ENOUGH_SEATS and seats never go below 0', async () => {
+    const event = await createEvent(db, { seatsAvailable: 1 });
+    const buyers = await Promise.all(Array.from({ length: 10 }, (_, i) => signInAs(db, 'user', `buyer${i}@example.com`)));
+
+    const responses = await Promise.all(
+      buyers.map((buyer) =>
+        request(app).post(`/api/events/${event.id}/book`).set('Authorization', buyer.authorization).send({ tickets: 1 }),
+      ),
+    );
+
+    expect(responses.filter((r) => r.status === 201)).toHaveLength(1);
+    const losers = responses.filter((r) => r.status !== 201);
+    expect(losers.map((r) => [r.status, r.body.error.code])).toEqual(Array(9).fill([409, 'NOT_ENOUGH_SEATS']));
+    expect(await seatsOf(event.id)).toBe(0);
+    expect(await db.select().from(bookings)).toHaveLength(1);
+  });
+
+  it('never oversells when simultaneous multi-ticket requests compete for the remaining seats', async () => {
+    const event = await createEvent(db, { seatsAvailable: 5 });
+    const buyers = await Promise.all(Array.from({ length: 8 }, (_, i) => signInAs(db, 'user', `buyer${i}@example.com`)));
+
+    const responses = await Promise.all(
+      buyers.map((buyer) =>
+        request(app).post(`/api/events/${event.id}/book`).set('Authorization', buyer.authorization).send({ tickets: 2 }),
+      ),
+    );
+
+    const sold = (await db.select().from(bookings)).reduce((total, booking) => total + booking.tickets, 0);
+    expect(responses.filter((r) => r.status === 201)).toHaveLength(2);
+    expect(responses.filter((r) => r.status === 409)).toHaveLength(6);
+    expect({ sold, seats: await seatsOf(event.id) }).toEqual({ sold: 4, seats: 1 });
+  });
 });
