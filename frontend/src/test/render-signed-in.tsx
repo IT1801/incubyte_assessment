@@ -23,7 +23,7 @@ function WhenSignedIn({ children }: { children: ReactNode }) {
 
 function CurrentUrl() {
   const { pathname, search } = useLocation();
-  return <output data-testid="current-url">{pathname + search}</output>;
+  return <span hidden data-testid="current-url">{pathname + search}</span>;
 }
 
 export function renderSignedIn(
