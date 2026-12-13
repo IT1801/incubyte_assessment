@@ -44,9 +44,9 @@ Everything here follows the decisions in discovery. Where discovery listed an as
 - [x] Adding seats to an event that has started → 409 `EVENT_STARTED`. Non-admin → 403. Unknown or deleted id → 404.
 
 ### Slice B4: Admin deletes events (`DELETE /api/events/:id`) and admin listing
-- [ ] Delete is a soft delete (`deleted_at`), and the response is 204. A deleted event disappears from `GET /api/events` and from search, and can't be edited, booked or have seats added (404).
-- [ ] Non-admin → 403. Unknown or already-deleted id → 404.
-- [ ] `GET /api/admin/events` (admin only) lists all non-deleted events, past ones included, with `isPast`, soonest first.
+- [x] Delete is a soft delete (`deleted_at`), and the response is 204. A deleted event disappears from `GET /api/events` and from search, and can't be edited, booked or have seats added (404).
+- [x] Non-admin → 403. Unknown or already-deleted id → 404.
+- [x] `GET /api/admin/events` (admin only) lists all non-deleted events, past ones included, with `isPast`, soonest first.
 - [ ] Deleting cancels the event's confirmed bookings with reason "Event cancelled", and their seats are not returned. This is implemented through the injected `onEventDeleted(eventId, tx)` callback, so `events/` never imports `bookings/`. Finished in Slice B5 once bookings exist. Deleting an event that has already started hides it but leaves its bookings unchanged.
 
 ### Slice B5: Booking (`POST /api/events/:id/book`, body `{ "tickets": 2 }`)
