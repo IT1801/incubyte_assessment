@@ -1,4 +1,4 @@
-import { screen, waitForElementToBeRemoved, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
@@ -252,7 +252,7 @@ describe('AdminEventsPage delete event', () => {
     expect(wasDeleted).toBe(false);
     await user.click(within(dialog).getByRole('button', { name: 'Delete event' }));
 
-    await waitForElementToBeRemoved(() => within(table).queryByRole('row', { name: /Zeta Fest/ }));
+    await waitFor(() => expect(within(table).queryByRole('row', { name: /Zeta Fest/ })).not.toBeInTheDocument());
     expect(wasDeleted).toBe(true);
     expect(within(table).getByRole('row', { name: /Old Expo/ })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
