@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { signInAs, testClock, testConfig } from '../../test/api-setup.js';
+import { ONE_DAY_MS, signInAs, testClock, testConfig } from '../../test/api-setup.js';
 import { resetDb, TEST_DATABASE_URL } from '../../test/db.js';
 import { createEvent } from '../../test/factories.js';
 import { createApp } from '../app.js';
@@ -102,5 +102,34 @@ describe('POST /api/events/:id/book', () => {
       code: 'NOT_ENOUGH_SEATS',
       seats: 0,
     });
+  });
+
+  it('refuses a started event with 409 EVENT_STARTED and a deleted or unknown event with 404 NOT_FOUND, seats unchanged', async () => {
+    const now = testClock.now().getTime();
+    const started = await createEvent(db, { code: 'STARTED', startsAt: new Date(now - ONE_DAY_MS), seatsAvailable: 10 });
+    const startingNow = await createEvent(db, { code: 'NOW', startsAt: new Date(now), seatsAvailable: 10 });
+    const deleted = await createEvent(db, { code: 'GONE', seatsAvailable: 10, deletedAt: new Date(now) });
+    const user = await signInAs(db, 'user');
+    const book = (eventId: string) =>
+      request(app).post(`/api/events/${eventId}/book`).set('Authorization', user.authorization).send({ tickets: 1 });
+
+    const responses = [
+      await book(started.id),
+      await book(startingNow.id),
+      await book(deleted.id),
+      await book('00000000-0000-4000-8000-000000000099'),
+      await book('not-a-uuid'),
+    ];
+
+    const errorOf = (code: string) => ({ error: { code, message: expect.any(String) } });
+    expect(responses.map((r) => ({ status: r.status, body: r.body }))).toEqual([
+      { status: 409, body: errorOf('EVENT_STARTED') },
+      { status: 409, body: errorOf('EVENT_STARTED') },
+      { status: 404, body: errorOf('NOT_FOUND') },
+      { status: 404, body: errorOf('NOT_FOUND') },
+      { status: 404, body: errorOf('NOT_FOUND') },
+    ]);
+    expect([await seatsOf(started.id), await seatsOf(startingNow.id), await seatsOf(deleted.id)]).toEqual([10, 10, 10]);
+    expect(await db.select().from(bookings)).toEqual([]);
   });
 });
