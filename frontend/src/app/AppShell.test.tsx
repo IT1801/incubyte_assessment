@@ -42,6 +42,19 @@ describe('AppShell', () => {
     expect(within(header).getByRole('button', { name: /^Switch to (dark|light) theme$/ })).toBeInTheDocument();
   });
 
+  it('shows the Admin nav link to admins only', async () => {
+    renderSignedInShell(session);
+    const nav = within(screen.getByRole('banner')).getByRole('navigation');
+    await within(screen.getByRole('banner')).findByText('Ana Silva');
+    expect(within(nav).queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+  });
+
+  it('links admins to the Admin screen', async () => {
+    renderSignedInShell({ ...session, user: { ...session.user, role: 'admin' } });
+    const nav = within(screen.getByRole('banner')).getByRole('navigation');
+    expect(await within(nav).findByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
+  });
+
   it('starts with a "Skip to content" link that targets the main content', () => {
     renderSignedInShell();
 
