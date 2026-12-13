@@ -1,0 +1,62 @@
+import { eq } from 'drizzle-orm';
+import request from 'supertest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { signInAs, testClock, testConfig } from '../../test/api-setup.js';
+import { resetDb, TEST_DATABASE_URL } from '../../test/db.js';
+import { createEvent } from '../../test/factories.js';
+import { createApp } from '../app.js';
+import { createDb } from '../db/client.js';
+import { events } from '../events/events.tables.js';
+import { bookings } from './bookings.tables.js';
+
+const { db, pool } = createDb(TEST_DATABASE_URL, 20);
+const app = createApp({ db, clock: testClock, config: testConfig });
+
+async function seatsOf(eventId: string): Promise<number | undefined> {
+  const [row] = await db.select().from(events).where(eq(events.id, eventId));
+  return row?.seatsAvailable;
+}
+
+beforeEach(async () => {
+  await resetDb(db);
+});
+
+afterAll(async () => {
+  await pool.end();
+});
+
+describe('POST /api/events/:id/book', () => {
+  it('books tickets for a user: 201 with the booking at the current price, and seats drop by the ticket count', async () => {
+    const event = await createEvent(db, { priceMinor: 149950, seatsAvailable: 10 });
+    const user = await signInAs(db, 'user');
+
+    const response = await request(app)
+      .post(`/api/events/${event.id}/book`)
+      .set('Authorization', user.authorization)
+      .send({ tickets: 2 });
+
+    expect({ status: response.status, body: response.body }).toEqual({
+      status: 201,
+      body: {
+        id: expect.any(String),
+        eventId: event.id,
+        tickets: 2,
+        totalPrice: 2999,
+        bookedAt: testClock.now().toISOString(),
+        status: 'confirmed',
+      },
+    });
+    expect(await seatsOf(event.id)).toBe(8);
+    expect(await db.select().from(bookings)).toEqual([
+      expect.objectContaining({
+        id: response.body.id,
+        userId: user.id,
+        eventId: event.id,
+        tickets: 2,
+        totalMinor: 299900,
+        status: 'confirmed',
+        cancelReason: null,
+      }),
+    ]);
+  });
+});
