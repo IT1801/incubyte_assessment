@@ -121,4 +121,28 @@ describe('POST /api/events', () => {
     expect(statuses).toEqual([201, 201]);
     expect((await db.select().from(events)).map((event) => event.priceMinor).sort((a, b) => a - b)).toEqual([0, 1999]);
   });
+
+  it('stores the code in uppercase and rejects a code already used in any letter case with 409 EVENT_CODE_TAKEN', async () => {
+    const admin = await signInAs(db, 'admin');
+
+    const created = await request(app)
+      .post('/api/events')
+      .set('Authorization', admin.authorization)
+      .send({ ...validBody, code: 'rock-2026' });
+    const duplicate = await request(app)
+      .post('/api/events')
+      .set('Authorization', admin.authorization)
+      .send({ ...validBody, code: 'Rock-2026', name: 'Second Rock Night' });
+
+    expect({ created: [created.status, created.body.code], duplicate: [duplicate.status, duplicate.body] }).toEqual({
+      created: [201, 'ROCK-2026'],
+      duplicate: [
+        409,
+        { error: { code: 'EVENT_CODE_TAKEN', message: expect.any(String), fields: { code: expect.any(String) } } },
+      ],
+    });
+    expect((await db.select().from(events)).map((event) => [event.code, event.name])).toEqual([
+      ['ROCK-2026', 'Rock Night'],
+    ]);
+  });
 });
