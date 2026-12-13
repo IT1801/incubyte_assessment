@@ -49,9 +49,8 @@ describe('EventStubCard', () => {
   it("shows a 'Sold out' badge with an icon instead of seats left when no seats remain", () => {
     render(<EventStubCard event={{ ...rockNight, seatsAvailable: 0 }} onBook={vi.fn()} />);
 
-    expect(
-      screen.getByText('Sold out').querySelector('svg.lucide-ban[aria-hidden="true"]'),
-    ).toBeInTheDocument();
+    const badgeIcon = document.querySelector('svg.lucide-ban[aria-hidden="true"]');
+    expect(badgeIcon?.parentElement).toHaveTextContent('Sold out');
     expect(screen.queryByText(/seats left/i)).not.toBeInTheDocument();
   });
 
