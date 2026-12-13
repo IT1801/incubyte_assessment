@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useEffect } from 'react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -71,5 +72,22 @@ describe('AppShell', () => {
     await within(header).findByText('Ana Silva');
     expect(within(header).queryByTestId('admin-badge')).not.toBeInTheDocument();
     expect(within(header).queryByText('Admin', { exact: true })).not.toBeInTheDocument();
+  });
+
+  it('opens a user menu with a "Log out" action from the trigger showing the user name', async () => {
+    const user = userEvent.setup();
+    renderSignedInShell();
+
+    const header = screen.getByRole('banner');
+    const trigger = await within(header).findByRole('button', { name: /Ana Silva/ });
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('menuitem', { name: 'Log out' })).not.toBeInTheDocument();
+
+    await user.click(trigger);
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    const menu = screen.getByRole('menu');
+    expect(within(menu).getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument();
   });
 });
