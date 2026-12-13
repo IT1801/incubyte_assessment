@@ -128,4 +128,23 @@ describe('api-client', () => {
       ],
     });
   });
+
+  it('puts a JSON body with the bearer token', async () => {
+    let seen: { method: string; authorization: string | null; body: unknown } | undefined;
+    server.use(
+      http.put('/api/events/event-1', async ({ request }) => {
+        seen = { method: request.method, authorization: request.headers.get('Authorization'), body: await request.json() };
+        return HttpResponse.json({ id: 'event-1' });
+      }),
+    );
+    const client = createApiClient({ refresh, onRefreshed: vi.fn(), onSessionEnded: vi.fn() });
+    client.setAccessToken('access-token');
+
+    const result = await client.putJson('/api/events/event-1', { name: 'Renamed' });
+
+    expect({ result, seen }).toEqual({
+      result: { id: 'event-1' },
+      seen: { method: 'PUT', authorization: 'Bearer access-token', body: { name: 'Renamed' } },
+    });
+  });
 });

@@ -143,6 +143,43 @@ describe('AdminEventsPage add event form', () => {
   });
 });
 
+describe('AdminEventsPage edit event', () => {
+  it('edits an event in the same form without a seats field and updates the list', async () => {
+    const user = userEvent.setup();
+    let sentBody: unknown;
+    server.use(
+      http.get('/api/admin/events', () => HttpResponse.json([upcomingEvent])),
+      http.put('/api/events/event-1', async ({ request }) => {
+        sentBody = await request.json();
+        return HttpResponse.json({ ...upcomingEvent, name: 'Zeta Fest Reloaded' });
+      }),
+    );
+    renderSignedIn(<AdminEventsPage />, adminSession);
+    const table = await screen.findByRole('table', { name: 'Events' });
+
+    await user.click(within(table).getByRole('button', { name: 'Edit Zeta Fest' }));
+
+    const form = screen.getByRole('dialog', { name: 'Edit event' });
+    expect(within(form).getByLabelText('Code')).toHaveValue('ZF-001');
+    expect(within(form).getByLabelText('Price (₹)')).toHaveValue(45);
+    expect(within(form).queryByLabelText('Seats')).not.toBeInTheDocument();
+    await user.clear(within(form).getByLabelText('Name'));
+    await user.type(within(form).getByLabelText('Name'), 'Zeta Fest Reloaded');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+
+    expect(await within(table).findByRole('row', { name: /Zeta Fest Reloaded/ })).toBeInTheDocument();
+    expect(sentBody).toEqual({
+      code: 'ZF-001',
+      name: 'Zeta Fest Reloaded',
+      venue: 'Harbour Arena',
+      category: 'concert',
+      startsAt: upcomingEvent.startsAt,
+      price: 45,
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
 describe('RequireAdmin', () => {
   function renderAt(session: AuthSession) {
     renderSignedIn(
