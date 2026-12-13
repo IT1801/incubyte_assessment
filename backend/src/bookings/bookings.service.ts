@@ -1,9 +1,11 @@
-import type { Db } from '../db/client.js';
+import type { Db, DbTransaction } from '../db/client.js';
 import { eventNotFound, eventStarted } from '../events/event-errors.js';
 import { findEventById, reserveSeats } from '../events/events.repository.js';
 import type { Clock } from '../shared/clock.js';
 import { notEnoughSeats } from './booking-errors.js';
-import { insertBooking } from './bookings.repository.js';
+import { cancelConfirmedBookingsOfEvent, insertBooking } from './bookings.repository.js';
+
+export const EVENT_CANCELLED_REASON = 'Event cancelled';
 
 export type BookingsDeps = { db: Db; clock: Clock };
 
@@ -26,4 +28,8 @@ async function rejectFailedReservation(db: Db, eventId: string, now: Date): Prom
   const event = await findEventById(db, eventId);
   if (!event) throw eventNotFound();
   throw event.startsAt <= now ? eventStarted() : notEnoughSeats();
+}
+
+export async function cancelBookingsOfDeletedEvent(eventId: string, tx: DbTransaction): Promise<void> {
+  await cancelConfirmedBookingsOfEvent(tx, eventId, EVENT_CANCELLED_REASON);
 }
