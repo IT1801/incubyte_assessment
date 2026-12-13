@@ -180,6 +180,55 @@ describe('AdminEventsPage edit event', () => {
   });
 });
 
+describe('AdminEventsPage add seats', () => {
+  async function openAddSeats() {
+    const user = userEvent.setup();
+    renderSignedIn(<AdminEventsPage />, adminSession);
+    const table = await screen.findByRole('table', { name: 'Events' });
+    await user.click(within(table).getByRole('button', { name: 'Add seats to Zeta Fest' }));
+    return { user, table, dialog: screen.getByRole('dialog', { name: 'Add seats' }) };
+  }
+
+  it('adds seats from a dialog that previews the new total, then shows the new seat count', async () => {
+    let sentBody: unknown;
+    server.use(
+      http.get('/api/admin/events', () => HttpResponse.json([upcomingEvent])),
+      http.post('/api/events/event-1/add-seats', async ({ request }) => {
+        sentBody = await request.json();
+        return HttpResponse.json({ ...upcomingEvent, seatsAvailable: 170 });
+      }),
+    );
+    const { user, table, dialog } = await openAddSeats();
+
+    expect(within(dialog).getByText('Current seats: 120')).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText('Seats to add'), '50');
+    expect(within(dialog).getByText('New total: 170')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Add seats' }));
+
+    expect(await within(within(table).getByRole('row', { name: /Zeta Fest/ })).findByText('170')).toBeInTheDocument();
+    expect(sentBody).toEqual({ seats: 50 });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('asks for a whole number of at least 1 without calling the API', async () => {
+    let wasCalled = false;
+    server.use(
+      http.get('/api/admin/events', () => HttpResponse.json([upcomingEvent])),
+      http.post('/api/events/event-1/add-seats', () => {
+        wasCalled = true;
+        return HttpResponse.json(upcomingEvent);
+      }),
+    );
+    const { user, dialog } = await openAddSeats();
+
+    await user.type(within(dialog).getByLabelText('Seats to add'), '0');
+    await user.click(within(dialog).getByRole('button', { name: 'Add seats' }));
+
+    expect(within(dialog).getByLabelText('Seats to add')).toHaveAccessibleDescription('Enter a whole number of at least 1');
+    expect(wasCalled).toBe(false);
+  });
+});
+
 describe('RequireAdmin', () => {
   function renderAt(session: AuthSession) {
     renderSignedIn(
