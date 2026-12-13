@@ -37,6 +37,7 @@ describe('AppShell', () => {
     expect(within(header).getByRole('link', { name: 'Box Office' })).toBeInTheDocument();
     const nav = within(header).getByRole('navigation');
     expect(within(nav).getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/events');
+    expect(within(nav).getByRole('link', { name: 'My Bookings' })).toHaveAttribute('href', '/bookings');
     expect(await within(header).findByText('Ana Silva')).toBeInTheDocument();
     expect(within(header).getByRole('button', { name: /^Switch to (dark|light) theme$/ })).toBeInTheDocument();
   });
