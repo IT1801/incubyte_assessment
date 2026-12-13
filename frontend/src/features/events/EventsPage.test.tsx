@@ -4,7 +4,6 @@ import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../test/msw-server';
 import { renderSignedIn } from '../../test/render-signed-in';
-import { ToastProvider } from '../../ui/Toast';
 import { EventsPage } from './EventsPage';
 import type { UpcomingEvent } from './types';
 
@@ -132,11 +131,7 @@ describe('EventsPage', () => {
       }),
     );
     const user = userEvent.setup();
-    renderSignedIn(
-      <ToastProvider>
-        <EventsPage />
-      </ToastProvider>,
-    );
+    renderSignedIn(<EventsPage />);
     await user.click(await screen.findByRole('button', { name: 'Increase tickets' }));
 
     await user.click(screen.getByRole('button', { name: 'Book' }));

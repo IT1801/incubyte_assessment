@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { SessionProvider, useSession } from '../features/auth/SessionProvider';
 import type { AuthSession } from '../features/auth/types';
+import { ToastProvider } from '../ui/Toast';
 
 export const defaultSession: AuthSession = {
   accessToken: 'access-token',
@@ -25,7 +26,9 @@ export function renderSignedIn(ui: ReactNode, session: AuthSession = defaultSess
     <SessionProvider>
       <SignedInAs session={session} />
       <MemoryRouter>
-        <WhenSignedIn>{ui}</WhenSignedIn>
+        <ToastProvider>
+          <WhenSignedIn>{ui}</WhenSignedIn>
+        </ToastProvider>
       </MemoryRouter>
     </SessionProvider>,
   );
