@@ -165,4 +165,44 @@ describe('POST /api/events/:id/book', () => {
     expect(responses.filter((r) => r.status === 409)).toHaveLength(6);
     expect({ sold, seats: await seatsOf(event.id) }).toEqual({ sold: 4, seats: 1 });
   });
+
+  it('lets the same user book the same event more than once as separate bookings, and lets an admin book too', async () => {
+    const event = await createEvent(db, { seatsAvailable: 10 });
+    const user = await signInAs(db, 'user');
+    const admin = await signInAs(db, 'admin');
+    const book = (authorization: string) =>
+      request(app).post(`/api/events/${event.id}/book`).set('Authorization', authorization).send({ tickets: 2 });
+
+    const first = await book(user.authorization);
+    const second = await book(user.authorization);
+    const byAdmin = await book(admin.authorization);
+
+    expect([first.status, second.status, byAdmin.status]).toEqual([201, 201, 201]);
+    expect(new Set([first.body.id, second.body.id, byAdmin.body.id]).size).toBe(3);
+    expect((await db.select().from(bookings)).map((b) => b.userId).sort()).toEqual([user.id, user.id, admin.id].sort());
+    expect(await seatsOf(event.id)).toBe(4);
+  });
+
+  it('keeps an existing booking total unchanged when the event price is changed later', async () => {
+    const event = await createEvent(db, { code: 'ROCK-2026', priceMinor: 100000, seatsAvailable: 10 });
+    const user = await signInAs(db, 'user');
+    const admin = await signInAs(db, 'admin');
+    const before = await request(app)
+      .post(`/api/events/${event.id}/book`)
+      .set('Authorization', user.authorization)
+      .send({ tickets: 3 });
+
+    const edit = await request(app)
+      .put(`/api/events/${event.id}`)
+      .set('Authorization', admin.authorization)
+      .send({ code: 'ROCK-2026', name: 'Rock Night', venue: 'Arena One', category: 'concert', startsAt: '2026-04-02T18:30:00.000Z', price: 2500 });
+    const after = await request(app)
+      .post(`/api/events/${event.id}/book`)
+      .set('Authorization', user.authorization)
+      .send({ tickets: 1 });
+
+    expect([before.body.totalPrice, edit.status, after.body.totalPrice]).toEqual([3000, 200, 2500]);
+    const [firstBooking] = await db.select().from(bookings).where(eq(bookings.id, before.body.id));
+    expect(firstBooking?.totalMinor).toBe(300000);
+  });
 });
