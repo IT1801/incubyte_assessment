@@ -113,4 +113,61 @@ describe('POST /api/auth/logout', () => {
       sameSiteStrict: true,
     });
   });
+
+  it("revokes only the logged-out session, leaving the same user's other sessions and other users signed in", async () => {
+    const anaRegistered = await request(appAt(signInTime))
+      .post('/api/auth/register')
+      .send({ name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' });
+    const anaLoggedIn = await request(appAt(signInTime))
+      .post('/api/auth/login')
+      .send({ email: 'ana@example.com', password: 'correct-horse' });
+    const benRegistered = await request(appAt(signInTime))
+      .post('/api/auth/register')
+      .send({ name: 'Ben Okafor', email: 'ben@example.com', password: 'battery-staple' });
+    const anaTokenA = refreshTokenValueFrom(anaRegistered);
+    const anaTokenB = refreshTokenValueFrom(anaLoggedIn);
+    const benToken = refreshTokenValueFrom(benRegistered);
+    const logoutTime = new Date(signInTime.getTime() + ONE_HOUR_MS);
+
+    await request(appAt(logoutTime)).post('/api/auth/logout').set('Cookie', `refresh_token=${anaTokenA}`);
+    const tokensAfterLogout = await storedTokenStates();
+    const afterLogout = appAt(new Date(logoutTime.getTime() + ONE_HOUR_MS));
+    const refreshWith = (token: string) =>
+      request(afterLogout).post('/api/auth/refresh').set('Cookie', `refresh_token=${token}`);
+    const anaSessionBRefresh = await refreshWith(anaTokenB);
+    const benRefresh = await refreshWith(benToken);
+    const loggedOutSessionRefresh = await refreshWith(anaTokenA);
+    const anaSessionBNextRefresh = await refreshWith(refreshTokenValueFrom(anaSessionBRefresh));
+
+    const stateOf = (token: string) => tokensAfterLogout.find(({ tokenHash }) => tokenHash === sha256(token));
+    expect({
+      tokensAfterLogout: {
+        anaSessionA: stateOf(anaTokenA),
+        anaSessionB: stateOf(anaTokenB),
+        benSession: stateOf(benToken),
+      },
+      anaSessionBRefresh: {
+        status: anaSessionBRefresh.status,
+        user: anaSessionBRefresh.body.user,
+        hasAccessToken: typeof anaSessionBRefresh.body.accessToken === 'string',
+      },
+      benRefresh: { status: benRefresh.status, email: benRefresh.body.user?.email },
+      loggedOutSessionRefresh: { status: loggedOutSessionRefresh.status, code: loggedOutSessionRefresh.body.error?.code },
+      anaSessionBNextRefresh: { status: anaSessionBNextRefresh.status, email: anaSessionBNextRefresh.body.user?.email },
+    }).toEqual({
+      tokensAfterLogout: {
+        anaSessionA: { tokenHash: sha256(anaTokenA), revokedAt: logoutTime, rotatedAt: null },
+        anaSessionB: { tokenHash: sha256(anaTokenB), revokedAt: null, rotatedAt: null },
+        benSession: { tokenHash: sha256(benToken), revokedAt: null, rotatedAt: null },
+      },
+      anaSessionBRefresh: {
+        status: 200,
+        user: { id: anaRegistered.body.user.id, name: 'Ana Silva', email: 'ana@example.com', role: 'user' },
+        hasAccessToken: true,
+      },
+      benRefresh: { status: 200, email: 'ben@example.com' },
+      loggedOutSessionRefresh: { status: 401, code: 'SESSION_EXPIRED' },
+      anaSessionBNextRefresh: { status: 200, email: 'ana@example.com' },
+    });
+  });
 });
