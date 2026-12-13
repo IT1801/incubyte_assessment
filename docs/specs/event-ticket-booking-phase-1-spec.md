@@ -92,13 +92,13 @@ Spec-writer assumptions (not yet confirmed by the developer; flagged for review)
 
 ## Slice 4: Log out
 
-- [ ] The user menu in the header has a "Log out" action.
-- [ ] Choosing "Log out" ends the session and shows the login screen.
-- [ ] After logging out, reloading the page does not restore the session.
-- [ ] Logout revokes the current refresh token, and a later refresh with it is rejected as "not logged in".
-- [ ] Logout clears the refresh-token cookie.
-- [ ] Logging out in one browser leaves the same user's other sessions signed in.
-- [ ] Logout succeeds and clears the cookie even when the refresh token is missing or already revoked.
+- [x] The user menu in the header has a "Log out" action.
+- [x] Choosing "Log out" ends the session and shows the login screen.
+- [x] After logging out, reloading the page does not restore the session.
+- [x] Logout revokes the current refresh token, and a later refresh with it is rejected as "not logged in".
+- [x] Logout clears the refresh-token cookie.
+- [x] Logging out in one browser leaves the same user's other sessions signed in.
+- [x] Logout succeeds and clears the cookie even when the refresh token is missing or already revoked.
 
 ## API Shape (indicative)
 
