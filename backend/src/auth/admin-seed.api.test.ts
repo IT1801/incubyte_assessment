@@ -15,6 +15,15 @@ const clock = fixedClock(new Date('2026-03-01T10:00:00Z'));
 const app = createApp({ db, clock, config });
 const adminEnv = { ADMIN_EMAIL: 'admin@example.com', ADMIN_PASSWORD: 'admin-secret-pass', ADMIN_NAME: 'Asha Admin' };
 
+function refreshCookieFrom(response: request.Response): string | undefined {
+  return response.get('Set-Cookie')?.find((cookie) => cookie.startsWith('refresh_token='));
+}
+
+function refreshTokenValueFrom(response: request.Response): string {
+  const [nameAndValue = ''] = refreshCookieFrom(response)?.split(';') ?? [];
+  return decodeURIComponent(nameAndValue.slice('refresh_token='.length));
+}
+
 beforeEach(async () => {
   await resetDb(db);
 });
@@ -78,6 +87,36 @@ describe('seedAdmin', () => {
       role: 'admin',
       oldPasswordStatus: 401,
       userCount: 1,
+    });
+  });
+
+  it("ends every existing session of an account it takes over, leaving other users' sessions working", async () => {
+    const takenOver = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Old Name', email: 'admin@example.com', password: 'old-password-123' });
+    const bystander = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Ben Okafor', email: 'ben@example.com', password: 'battery-staple' });
+
+    await seedAdmin(db, { ...adminEnv, ADMIN_EMAIL: 'ADMIN@EXAMPLE.COM' });
+
+    const refreshWith = async (registration: request.Response) => {
+      const response = await request(app)
+        .post('/api/auth/refresh')
+        .set('Cookie', `refresh_token=${refreshTokenValueFrom(registration)}`);
+      return { status: response.status, body: response.body, refreshCookieSet: refreshCookieFrom(response) !== undefined };
+    };
+
+    expect({
+      takenOverSession: await refreshWith(takenOver),
+      bystanderSessionStatus: (await refreshWith(bystander)).status,
+    }).toEqual({
+      takenOverSession: {
+        status: 401,
+        body: { error: { code: 'SESSION_EXPIRED', message: expect.any(String) } },
+        refreshCookieSet: false,
+      },
+      bystanderSessionStatus: 200,
     });
   });
 
