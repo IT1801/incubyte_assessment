@@ -27,6 +27,9 @@ export function AppShell() {
             <NavLink to="/events" className="font-medium aria-[current=page]:text-primary">
               Events
             </NavLink>
+            <NavLink to="/bookings" className="ml-6 font-medium aria-[current=page]:text-primary">
+              My Bookings
+            </NavLink>
           </nav>
           <div className="ml-auto flex items-center gap-2">
             {user && <UserMenu user={user} />}
