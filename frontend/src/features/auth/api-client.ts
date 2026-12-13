@@ -11,6 +11,7 @@ export type ApiClient = {
   setAccessToken(token: string | null): void;
   getJson<T>(url: string): Promise<T>;
   postJson<T>(url: string, body?: unknown): Promise<T>;
+  putJson<T>(url: string, body: unknown): Promise<T>;
 };
 
 export function createApiClient({ refresh, onRefreshed, onSessionEnded }: ApiClientOptions): ApiClient {
@@ -58,13 +59,16 @@ export function createApiClient({ refresh, onRefreshed, onSessionEnded }: ApiCli
       return sendWithRefresh<T>(url);
     },
     postJson<T>(url: string, body?: unknown): Promise<T> {
-      return sendWithRefresh<T>(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body ?? {}),
-      });
+      return sendWithRefresh<T>(url, jsonRequest('POST', body ?? {}));
+    },
+    putJson<T>(url: string, body: unknown): Promise<T> {
+      return sendWithRefresh<T>(url, jsonRequest('PUT', body));
     },
   };
+}
+
+function jsonRequest(method: string, body: unknown): RequestInit {
+  return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
 function isExpiredToken(error: unknown): boolean {

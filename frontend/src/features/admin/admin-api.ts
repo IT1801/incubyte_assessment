@@ -18,16 +18,21 @@ export function fetchAdminEvents(apiClient: ApiClient): Promise<AdminEvent[]> {
   return apiClient.getJson('/api/admin/events');
 }
 
-export type NewEventInput = {
+export type EventDetails = {
   code: string;
   name: string;
   venue: string;
   category: EventCategory;
   startsAt: string;
   price: number;
-  seatsAvailable: number;
 };
+
+export type NewEventInput = EventDetails & { seatsAvailable: number };
 
 export function createEvent(apiClient: ApiClient, input: NewEventInput): Promise<AdminEvent> {
   return apiClient.postJson('/api/events', input);
+}
+
+export function updateEvent(apiClient: ApiClient, eventId: string, details: EventDetails): Promise<AdminEvent> {
+  return apiClient.putJson(`/api/events/${eventId}`, details);
 }

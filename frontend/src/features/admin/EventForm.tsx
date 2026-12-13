@@ -5,7 +5,7 @@ import { Dialog } from '../../ui/Dialog';
 import { SelectField } from '../../ui/SelectField';
 import { TextField } from '../../ui/TextField';
 import { ApiError } from '../auth/auth-api';
-import type { EventCategory, NewEventInput } from './admin-api';
+import type { AdminEvent, EventCategory, EventDetails } from './admin-api';
 
 const CATEGORIES: EventCategory[] = ['concert', 'conference', 'sports', 'theatre'];
 
@@ -31,12 +31,14 @@ const EMPTY_VALUES: FormValues = {
 
 type EventFormProps = {
   title: string;
-  onSubmit: (input: NewEventInput) => Promise<void>;
+  initialEvent?: AdminEvent;
+  onSubmit: (details: EventDetails, seatsAvailable: number | undefined) => Promise<void>;
   onClose: () => void;
 };
 
-export function EventForm({ title, onSubmit, onClose }: EventFormProps) {
-  const [values, setValues] = useState<FormValues>(EMPTY_VALUES);
+export function EventForm({ title, initialEvent, onSubmit, onClose }: EventFormProps) {
+  const [values, setValues] = useState<FormValues>(() => (initialEvent ? toValues(initialEvent) : EMPTY_VALUES));
+  const hasSeatsField = !initialEvent;
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -55,7 +57,7 @@ export function EventForm({ title, onSubmit, onClose }: EventFormProps) {
     setFieldErrors({});
     setFormError(null);
     try {
-      await onSubmit(toInput(values));
+      await onSubmit(toDetails(values), hasSeatsField ? Number(values.seatsAvailable) : undefined);
     } catch (error) {
       if (error instanceof ApiError) setFieldErrors(error.fields);
       if (!(error instanceof ApiError) || Object.keys(error.fields).length === 0) {
@@ -87,7 +89,7 @@ export function EventForm({ title, onSubmit, onClose }: EventFormProps) {
         </Section>
         <Section title="Pricing & seats">
           <TextField label="Price (₹)" type="number" step="0.01" min="0" {...bind('price')} />
-          <TextField label="Seats" type="number" step="1" min="0" {...bind('seatsAvailable')} />
+          {hasSeatsField && <TextField label="Seats" type="number" step="1" min="0" {...bind('seatsAvailable')} />}
         </Section>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
@@ -111,7 +113,25 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function toInput(values: FormValues): NewEventInput {
+function toValues(event: AdminEvent): FormValues {
+  return {
+    code: event.code,
+    name: event.name,
+    category: event.category,
+    venue: event.venue,
+    startsAt: toLocalInputValue(event.startsAt),
+    price: String(event.price),
+    seatsAvailable: String(event.seatsAvailable),
+  };
+}
+
+function toLocalInputValue(isoDateTime: string): string {
+  const date = new Date(isoDateTime);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function toDetails(values: FormValues): EventDetails {
   return {
     code: values.code,
     name: values.name,
@@ -119,6 +139,5 @@ function toInput(values: FormValues): NewEventInput {
     venue: values.venue,
     startsAt: values.startsAt ? new Date(values.startsAt).toISOString() : '',
     price: Number(values.price),
-    seatsAvailable: Number(values.seatsAvailable),
   };
 }
