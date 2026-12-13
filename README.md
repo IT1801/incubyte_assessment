@@ -149,19 +149,113 @@ Each rule below has at least one API test against a real database.
 
 ## Screenshots
 
-_Coming soon._
+All screenshots are in [docs/screenshots/](docs/screenshots/), in light and dark themes at desktop (1280px) and phone (390px) widths.
+
+| | Light | Dark |
+|---|---|---|
+| Sign in | ![Sign in, light](docs/screenshots/login-light-desktop.png) | ![Sign in, dark](docs/screenshots/login-dark-desktop.png) |
+| Events | ![Events, light](docs/screenshots/events-light-desktop.png) | ![Events, dark](docs/screenshots/events-dark-desktop.png) |
+| Search and filters | ![Search, light](docs/screenshots/search-light-desktop.png) | ![Search, dark](docs/screenshots/search-dark-desktop.png) |
+| My Bookings | ![My Bookings, light](docs/screenshots/bookings-light-desktop.png) | ![My Bookings, dark](docs/screenshots/bookings-dark-desktop.png) |
+| Admin: events | ![Admin, light](docs/screenshots/admin-light-desktop.png) | ![Admin, dark](docs/screenshots/admin-dark-desktop.png) |
+| Admin: add event | ![Add event, light](docs/screenshots/admin-form-light-desktop.png) | ![Add event, dark](docs/screenshots/admin-form-dark-desktop.png) |
+
+Phone:
+
+| Events | Search | My Bookings | Admin |
+|---|---|---|---|
+| <img src="docs/screenshots/events-light-mobile.png" width="190" alt="Events on a phone, light"> | <img src="docs/screenshots/search-dark-mobile.png" width="190" alt="Search on a phone, dark"> | <img src="docs/screenshots/bookings-dark-mobile.png" width="190" alt="My Bookings on a phone, dark"> | <img src="docs/screenshots/admin-light-mobile.png" width="190" alt="Admin on a phone, light"> |
 
 ## Test report
 
-_Coming soon._
+These results come from a run on 13 Dec 2026 with Node 24.24 and PostgreSQL 17.
+
+```
+$ npm test
+backend   25 test files   101 tests passed
+frontend  16 test files    85 tests passed
+          41 test files   186 tests passed, 0 failed
+
+$ npm run typecheck        clean
+$ npm run lint             clean
+$ npm run lint:boundaries  no dependency violations (backend 48 modules, frontend 64 modules)
+```
+
+Coverage (`vitest run --coverage`, V8 provider, test files excluded):
+
+| Workspace | Statements | Branches | Functions | Lines |
+|---|---|---|---|---|
+| Backend | 88.0% | 85.7% | 92.0% | 89.8% |
+| Frontend | 87.6% | 73.4% | 88.5% | 90.3% |
+
+The backend numbers include the entry scripts (`server.ts` and the two seed CLIs). They are thin wiring code with no tests of their own. The logic behind the seed scripts is tested through `seedAdmin` and `seedSampleEvents`.
+
+**How the tests are organised**
+
+- **Backend API tests** (`*.api.test.ts`) drive the real Express app with Supertest against a real Postgres test database. The database is reset before each test, and an injected fixed clock makes "past" and "future" deterministic.
+- **Race tests** fire simultaneous requests through a pool of 20 connections:
+  - 10 buyers for the last seat give exactly one 201.
+  - 8 × 2 tickets for 5 seats sell exactly 4.
+  - 5 simultaneous cancels return the seats once.
+
+  The tests were checked by temporarily breaking the code (read-then-write instead of the conditional update). They failed, as they should.
+- **Backend unit tests** cover pure pieces such as the admin seed rules and the sample events.
+- **Frontend tests** render whole screens with React Testing Library and user-event. The network is mocked with MSW at the HTTP level, and assertions are on what the user sees (roles, labels, text).
+
+**TDD in the history**
+
+The history has 345 commits: 175 `test`, 128 `feat`, 15 `refactor`, 3 `fix`, 13 `docs` and 7 `chore`.
+- Each behaviour starts with a failing `test(...)` commit, followed by the `feat(...)` commit that makes it pass.
+- Where a new test passed straight away, because an earlier change already covered it, the commit message says so ("passes on arrival").
+- Bugs found in review were fixed the same way, with a failing test first. Examples:
+  - a malformed refresh cookie that caused a 500
+  - a ticket count over the Postgres integer range that caused a 500
+  - a too-small "Try again" button
 
 ## My AI Usage
 
-_Coming soon._
+> **Note:** I'm filling this section in with my own reflections before submitting. The facts below are accurate.
+
+**Tools**
+- **Claude Code** (Anthropic's coding agent) in VS Code, with Claude Opus 5.5 as the main session.
+- **[Bee](https://github.com/incubyte/ai-plugins/tree/main/bee)**, Incubyte's Claude Code plugin for spec-driven, test-first development. I used its `/bee:sdd` workflow.
+- **Claude Sonnet 5.5** for the build agents in the later phases, chosen for speed.
+
+**How I used them**
+1. **Discovery and design.** Bee's discovery and design agents interviewed me. I answered every product and design question myself:
+   - booking rules
+   - what happens to bookings when an event is deleted
+   - refresh tokens in an HttpOnly cookie instead of localStorage
+   - the "quiet box office" look: terracotta accent, ticket-stub cards, both themes
+
+   The results are [docs/specs/event-ticket-booking-discovery.md](docs/specs/event-ticket-booking-discovery.md) and [.claude/DESIGN.md](.claude/DESIGN.md).
+2. **Specs and architecture.** The AI turned those answers into specs with testable acceptance criteria and into an architecture note. I reviewed them before any code was written.
+3. **Building.**
+   - Bee's TDD agents wrote one failing test, committed it, then wrote the code to pass it and committed again.
+   - At first I made every commit myself from commands the AI gave me. When that became the bottleneck, I let the agents commit directly.
+   - Every commit made with AI help carries a `Co-Authored-By: Claude ...` trailer.
+   - For the last phases, one agent built the backend in a separate git worktree while another built the frontend. I merged the two afterwards.
+4. **Verification.** After each slice, a Bee verifier agent reviewed the tests and code against the spec. It found real problems:
+   - weak tests
+   - an error handler that leaked details
+   - a 500 on a malformed cookie
+   - a 500 on a huge ticket count
+   - a touch target below 44px
+
+   Each was fixed test-first.
+5. **Checking it really runs.** Running the app for screenshots showed the backend had no `server.ts` entry point. Every test built the app in-process, so none of them noticed. That gap was only caught by starting the real app.
+
+**Reflection**
+- *To be written by me.*
+
+**Raw chat exports** of every AI session are in [prompts/](prompts/), unedited.
+
+A note on commit trailers: the kata asks for two blank lines before the trailer. Git collapses consecutive blank lines in commit messages, so the trailers have one.
 
 ## Known limitations
 
 - Not deployed. The app runs locally with the steps above.
+- The search box sends a request on every keystroke (no debounce).
 - If two browser tabs refresh the session at exactly the same moment, one of them can be signed out, because refresh tokens are single-use.
 - The admin role is read from the access token, which lasts 15 minutes, so a role change takes effect on the next refresh.
 - A deleted event's code stays reserved.
