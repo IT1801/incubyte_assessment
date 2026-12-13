@@ -3,16 +3,21 @@ import { Calendar, MapPin } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { CategoryChip } from '../../ui/CategoryChip';
 import { SeatsLeftBadge, SoldOutBadge } from '../../ui/StatusBadge';
-import { TicketStepper, isValidTicketCount } from '../../ui/TicketStepper';
+import { MIN_TICKETS, TicketStepper, isValidTicketCount } from '../../ui/TicketStepper';
 import { TicketStub } from '../../ui/TicketStub';
 import { formatEventDate, formatPrice } from '../../ui/format';
 import type { UpcomingEvent } from './types';
 
-type EventStubCardProps = { event: UpcomingEvent; onBook: (tickets: number) => void };
+type EventStubCardProps = {
+  event: UpcomingEvent;
+  isBooking?: boolean;
+  onBook: (tickets: number) => void;
+};
 
-export function EventStubCard({ event, onBook }: EventStubCardProps) {
+export function EventStubCard({ event, isBooking = false, onBook }: EventStubCardProps) {
   const nameId = useId();
-  const [tickets, setTickets] = useState(1);
+  const [requestedTickets, setTickets] = useState(1);
+  const tickets = Math.max(MIN_TICKETS, Math.min(requestedTickets, event.seatsAvailable));
   return (
     <TicketStub
       labelledBy={nameId}
@@ -50,10 +55,10 @@ export function EventStubCard({ event, onBook }: EventStubCardProps) {
           </p>
           <Button
             type="button"
-            disabled={!isValidTicketCount(tickets, event.seatsAvailable)}
+            disabled={isBooking || !isValidTicketCount(tickets, event.seatsAvailable)}
             onClick={() => onBook(tickets)}
           >
-            Book
+            {isBooking ? 'Booking…' : 'Book'}
           </Button>
         </>
       }

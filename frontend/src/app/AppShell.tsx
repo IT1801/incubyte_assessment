@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet } from 'react-router';
 import { useSession } from '../features/auth/SessionProvider';
 import { UserMenu } from '../features/auth/UserMenu';
 import { ThemeToggle } from '../theme/ThemeToggle';
+import { ToastProvider } from '../ui/Toast';
 import { Wordmark } from '../ui/Wordmark';
 
 const MAIN_CONTENT_ID = 'main-content';
@@ -9,6 +10,7 @@ const MAIN_CONTENT_ID = 'main-content';
 export function AppShell() {
   const { user } = useSession();
   return (
+    <ToastProvider>
     <div className="min-h-screen bg-bg text-text">
       <a
         href={`#${MAIN_CONTENT_ID}`}
@@ -36,5 +38,6 @@ export function AppShell() {
         <Outlet />
       </main>
     </div>
+    </ToastProvider>
   );
 }

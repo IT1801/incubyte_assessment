@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import { Ticket } from 'lucide-react';
 import { Alert } from '../../ui/Alert';
+import { useSession } from '../auth/SessionProvider';
 import { Button } from '../../ui/Button';
+import { useToast } from '../../ui/Toast';
 import { TicketStubSkeleton } from '../../ui/TicketStubSkeleton';
+import { bookTickets } from './book-api';
 import { EventStubCard } from './EventStubCard';
 import type { UpcomingEvent } from './types';
 import { useUpcomingEvents } from './useUpcomingEvents';
@@ -49,10 +53,30 @@ function UpcomingEventList({ events }: { events: UpcomingEvent[] }) {
   return (
     <div className="grid grid-cols-1 gap-4 md:gap-6 xl:grid-cols-2">
       {events.map((event) => (
-        <EventStubCard key={event.id} event={event} onBook={() => {}} />
+        <BookableEventCard key={event.id} event={event} />
       ))}
     </div>
   );
+}
+
+function BookableEventCard({ event }: { event: UpcomingEvent }) {
+  const { apiClient } = useSession();
+  const showToast = useToast();
+  const [seatsAvailable, setSeatsAvailable] = useState(event.seatsAvailable);
+  const [isBooking, setIsBooking] = useState(false);
+
+  async function book(tickets: number) {
+    setIsBooking(true);
+    try {
+      await bookTickets(apiClient, event.id, tickets);
+      setSeatsAvailable((seats) => seats - tickets);
+      showToast(tickets === 1 ? 'Booked 1 ticket' : `Booked ${tickets} tickets`);
+    } finally {
+      setIsBooking(false);
+    }
+  }
+
+  return <EventStubCard event={{ ...event, seatsAvailable }} isBooking={isBooking} onBook={book} />;
 }
 
 function LoadingEvents() {
