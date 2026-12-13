@@ -139,4 +139,43 @@ describe('POST /api/auth/refresh', () => {
       benSession: { status: 200, code: undefined },
     });
   });
+
+  it('rejects a missing, malformed, or 7-day-old refresh token as an expired session, accepting one just under 7 days', async () => {
+    const anaRegistered = await request(appAt(signInTime))
+      .post('/api/auth/register')
+      .send({ name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' });
+    const benRegistered = await request(appAt(signInTime))
+      .post('/api/auth/register')
+      .send({ name: 'Ben Okafor', email: 'ben@example.com', password: 'battery-staple' });
+    const anaCookie = `refresh_token=${refreshTokenValueFrom(anaRegistered)}`;
+    const benCookie = `refresh_token=${refreshTokenValueFrom(benRegistered)}`;
+    const atOffset = (offsetMs: number) => appAt(new Date(signInTime.getTime() + offsetMs));
+    const outcomeFor = async (offsetMs: number, cookie?: string) => {
+      const refreshRequest = request(atOffset(offsetMs)).post('/api/auth/refresh');
+      const response = await (cookie === undefined ? refreshRequest : refreshRequest.set('Cookie', cookie));
+      const refreshCookieSet = refreshCookieFrom(response) !== undefined;
+      return { status: response.status, body: response.body, refreshCookieSet };
+    };
+    const rejected = {
+      status: 401,
+      body: { error: { code: 'SESSION_EXPIRED', message: expect.any(String) } },
+      refreshCookieSet: false,
+    };
+
+    expect({
+      noCookie: await outcomeFor(ONE_HOUR_MS),
+      emptyCookie: await outcomeFor(ONE_HOUR_MS, 'refresh_token='),
+      malformedCookie: await outcomeFor(ONE_HOUR_MS, 'refresh_token=not-a-real-token'),
+      exactlySevenDaysOld: await outcomeFor(SEVEN_DAYS_MS, benCookie),
+      sevenDaysAndOneSecondOld: await outcomeFor(SEVEN_DAYS_MS + 1000, benCookie),
+      oneSecondUnderSevenDaysOld: (await outcomeFor(SEVEN_DAYS_MS - 1000, anaCookie)).status,
+    }).toEqual({
+      noCookie: rejected,
+      emptyCookie: rejected,
+      malformedCookie: rejected,
+      exactlySevenDaysOld: rejected,
+      sevenDaysAndOneSecondOld: rejected,
+      oneSecondUnderSevenDaysOld: 200,
+    });
+  });
 });
