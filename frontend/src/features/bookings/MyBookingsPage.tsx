@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
-import { Calendar, MapPin } from 'lucide-react';
+import { Calendar, MapPin, Ticket } from 'lucide-react';
+import { Link } from 'react-router';
 import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -46,6 +47,7 @@ function BookingsContent({ state }: { state: BookingsState }) {
     case 'error':
       return <Alert>Could not load your bookings.</Alert>;
     case 'loaded':
+      if (state.bookings.length === 0) return <NoBookings />;
       return <BookingList initialBookings={state.bookings} />;
   }
 }
@@ -175,4 +177,16 @@ function notCancellableReason(booking: MyBooking): string | null {
     return booking.cancelReason === 'Event cancelled' ? 'Event was cancelled' : 'Booking cancelled';
   }
   return new Date(booking.event.startsAt).getTime() <= Date.now() ? 'Event has started' : null;
+}
+
+function NoBookings() {
+  return (
+    <div className="mt-6 flex flex-col items-center gap-3 rounded-lg bg-surface px-6 py-12 text-text-muted">
+      <Ticket aria-hidden="true" className="size-10" />
+      <p>No bookings yet</p>
+      <Link to="/events" className="font-medium text-primary underline">
+        Events
+      </Link>
+    </div>
+  );
 }
