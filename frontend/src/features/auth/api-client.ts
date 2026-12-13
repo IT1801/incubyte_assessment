@@ -18,7 +18,7 @@ export function createApiClient({ refresh, onRefreshed, onSessionEnded }: ApiCli
 
   function refreshAccessToken(): Promise<void> {
     refreshInFlight ??= refresh()
-      .then(storeRefreshedSession, endSession)
+      .then(storeRefreshedSession, endSessionIfRejected)
       .finally(() => {
         refreshInFlight = null;
       });
@@ -30,8 +30,8 @@ export function createApiClient({ refresh, onRefreshed, onSessionEnded }: ApiCli
     onRefreshed(session);
   }
 
-  function endSession(error: unknown): never {
-    onSessionEnded();
+  function endSessionIfRejected(error: unknown): never {
+    if (isExpiredToken(error)) onSessionEnded();
     throw error;
   }
 
