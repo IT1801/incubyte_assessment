@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -134,5 +134,47 @@ describe('app routes', () => {
     expect(within(screen.getByRole('banner')).getByText('Ana Silva')).toBeInTheDocument();
     await vi.waitFor(() => expect(eventsAuthorization).toBe('Bearer restored-access-token'));
     expect(refreshCalls).toBe(1);
+  });
+
+  it('never writes the access token to localStorage or sessionStorage, whether restored on load or from logging in', async () => {
+    const restoredToken = 'restored-secret-token';
+    const loginToken = 'login-secret-token';
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+    let eventsAuthorization: string | null = null;
+    server.use(
+      http.post('/api/auth/refresh', () => HttpResponse.json({ ...registeredSession, accessToken: restoredToken }), {
+        once: true,
+      }),
+      http.post('/api/auth/login', () => HttpResponse.json({ ...registeredSession, accessToken: loginToken })),
+      http.get('/api/events', ({ request }) => {
+        eventsAuthorization = request.headers.get('Authorization');
+        return HttpResponse.json([]);
+      }),
+    );
+
+    try {
+      renderAppAt('/events');
+      await screen.findByRole('heading', { level: 1, name: 'Events' });
+      cleanup();
+      const user = userEvent.setup();
+      renderAppAt('/login');
+      await screen.findByRole('heading', { level: 1, name: 'Sign in' });
+      await signInThroughLoginPage(user);
+      await vi.waitFor(() => expect(eventsAuthorization).toBe(`Bearer ${loginToken}`));
+
+      const storedEntries = [localStorage, sessionStorage].flatMap((storage) =>
+        Array.from({ length: storage.length }, (_, index) => {
+          const key = storage.key(index) ?? '';
+          return `${key}=${storage.getItem(key)}`;
+        }),
+      );
+      const writtenEntries = setItemSpy.mock.calls.map((args) => args.join('='));
+      const tokenLeaks = [...storedEntries, ...writtenEntries].filter(
+        (entry) => entry.includes(restoredToken) || entry.includes(loginToken),
+      );
+      expect(tokenLeaks).toEqual([]);
+    } finally {
+      setItemSpy.mockRestore();
+    }
   });
 });
