@@ -88,4 +88,35 @@ describe('GET /api/events/search', () => {
       percentIsLiteral: ['ZED'],
     });
   });
+
+  it('rejects invalid parameters with 400 VALIDATION_FAILED, and with no parameters returns the same as the upcoming list', async () => {
+    await seedCatalogue();
+    const invalid: Array<[string, string]> = [
+      ['?from=not-a-date', 'from'],
+      ['?to=2026-13-45', 'to'],
+      ['?category=party', 'category'],
+      ['?category=concert&category=party', 'category'],
+      ['?minPrice=-1', 'minPrice'],
+      ['?maxPrice=abc', 'maxPrice'],
+      ['?minPrice=10.123', 'minPrice'],
+      ['?minPrice=500&maxPrice=100', 'minPrice'],
+    ];
+
+    const rejected = [];
+    for (const [query] of invalid) {
+      const { status, body } = await search(query);
+      rejected.push({ query, status, code: body.error?.code, fields: Object.keys(body.error?.fields ?? {}) });
+    }
+    const user = await signInAs(db, 'user');
+    const upcoming = await request(app).get('/api/events').set('Authorization', user.authorization);
+    const noParams = await search('');
+    const anonymous = await request(app).get('/api/events/search');
+
+    expect(rejected).toEqual(
+      invalid.map(([query, field]) => ({ query, status: 400, code: 'VALIDATION_FAILED', fields: [field] })),
+    );
+    expect(noParams.body).toEqual(upcoming.body);
+    expect(noParams.codes).toEqual(['ROCK', 'JAZZ', 'TECH', 'CUP']);
+    expect([anonymous.status, anonymous.body.error.code]).toEqual([401, 'SESSION_EXPIRED']);
+  });
 });
