@@ -101,4 +101,24 @@ describe('POST /api/events', () => {
     );
     expect(await db.select().from(events)).toEqual([]);
   });
+
+  it('accepts the boundary values: 3 and 20 character codes, free event, zero seats, one second in the future', async () => {
+    const admin = await signInAs(db, 'admin');
+    const boundaries = [
+      { code: 'ABC', price: 0, seatsAvailable: 0 },
+      { code: 'A-'.repeat(10), startsAt: '2026-03-01T10:00:01.000Z', price: 19.99 },
+    ];
+
+    const statuses = [];
+    for (const override of boundaries) {
+      const response = await request(app)
+        .post('/api/events')
+        .set('Authorization', admin.authorization)
+        .send({ ...validBody, ...override });
+      statuses.push(response.status);
+    }
+
+    expect(statuses).toEqual([201, 201]);
+    expect((await db.select().from(events)).map((event) => event.priceMinor).sort((a, b) => a - b)).toEqual([0, 1999]);
+  });
 });
