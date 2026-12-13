@@ -93,4 +93,23 @@ describe('POST /api/bookings/:id/cancel', () => {
     expect(await bookingState(alreadyCancelled.id)).toEqual({ status: 'cancelled', cancelReason: 'Event cancelled' });
     expect(await bookingState(startedBooking.id)).toEqual({ status: 'confirmed', cancelReason: null });
   });
+
+  it('lets exactly one of two simultaneous cancels of the same booking succeed and returns the seats once', async () => {
+    const event = await createEvent(db, { seatsAvailable: 8 });
+    const user = await signInAs(db, 'user');
+    const booking = await createBooking(db, { userId: user.id, eventId: event.id, tickets: 2 });
+
+    const responses = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        request(app).post(`/api/bookings/${booking.id}/cancel`).set('Authorization', user.authorization),
+      ),
+    );
+
+    expect(responses.filter((r) => r.status === 200)).toHaveLength(1);
+    expect(responses.filter((r) => r.status !== 200).map((r) => [r.status, r.body.error.code])).toEqual(
+      Array(4).fill([409, 'ALREADY_CANCELLED']),
+    );
+    expect(await seatsOf(event.id)).toBe(10);
+    expect(await bookingState(booking.id)).toEqual({ status: 'cancelled', cancelReason: null });
+  });
 });
