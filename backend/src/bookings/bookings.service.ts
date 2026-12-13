@@ -2,7 +2,7 @@ import type { Db, DbTransaction } from '../db/client.js';
 import { eventNotFound, eventStarted } from '../events/event-errors.js';
 import { findEventById, releaseSeats, reserveSeats } from '../events/events.repository.js';
 import type { Clock } from '../shared/clock.js';
-import { bookingNotFound, notEnoughSeats } from './booking-errors.js';
+import { alreadyCancelled, bookingNotFound, notEnoughSeats, notYourBooking } from './booking-errors.js';
 import {
   cancelConfirmedBookingBeforeEventStarts,
   cancelConfirmedBookingsOfEvent,
@@ -46,10 +46,18 @@ export function listMyBookings({ db }: BookingsDeps, userId: string) {
 export async function cancelBooking({ db, clock }: BookingsDeps, userId: string, bookingId: string) {
   await db.transaction(async (tx) => {
     const cancelled = await cancelConfirmedBookingBeforeEventStarts(tx, { bookingId, userId, now: clock.now() });
-    if (!cancelled) throw bookingNotFound();
+    if (!cancelled) return rejectFailedCancellation(db, userId, bookingId);
     await releaseSeats(tx, cancelled.eventId, cancelled.tickets);
   });
   const cancelled = await findBookingWithEvent(db, bookingId);
   if (!cancelled) throw bookingNotFound();
   return cancelled;
+}
+
+async function rejectFailedCancellation(db: Db, userId: string, bookingId: string): Promise<never> {
+  const found = await findBookingWithEvent(db, bookingId);
+  if (!found) throw bookingNotFound();
+  if (found.booking.userId !== userId) throw notYourBooking();
+  if (found.booking.status === 'cancelled') throw alreadyCancelled();
+  throw eventStarted();
 }
