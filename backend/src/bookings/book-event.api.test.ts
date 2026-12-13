@@ -79,6 +79,29 @@ describe('POST /api/events/:id/book', () => {
     expect(await db.select().from(bookings)).toEqual([]);
   });
 
+  it('rejects a ticket count too large for the database with 400 VALIDATION_FAILED instead of a server error', async () => {
+    const event = await createEvent(db, { seatsAvailable: 10 });
+    const user = await signInAs(db, 'user');
+
+    const response = await request(app)
+      .post(`/api/events/${event.id}/book`)
+      .set('Authorization', user.authorization)
+      .send({ tickets: 3_000_000_000 });
+
+    expect({ status: response.status, code: response.body.error?.code }).toEqual({ status: 400, code: 'VALIDATION_FAILED' });
+    expect(await seatsOf(event.id)).toBe(10);
+  });
+
+  it('answers 401 without an access token and books nothing', async () => {
+    const event = await createEvent(db, { seatsAvailable: 10 });
+
+    const response = await request(app).post(`/api/events/${event.id}/book`).send({ tickets: 1 });
+
+    expect(response.status).toBe(401);
+    expect(await seatsOf(event.id)).toBe(10);
+    expect(await db.select().from(bookings)).toEqual([]);
+  });
+
   it('rejects more tickets than seats with 409 NOT_ENOUGH_SEATS leaving seats unchanged, but sells exactly the remaining seats', async () => {
     const event = await createEvent(db, { seatsAvailable: 3 });
     const user = await signInAs(db, 'user');

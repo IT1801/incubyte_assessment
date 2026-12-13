@@ -61,6 +61,18 @@ describe('POST /api/bookings/:id/cancel', () => {
     expect(await seatsOf(event.id)).toBe(10);
   });
 
+  it('answers 401 without an access token and leaves the booking confirmed', async () => {
+    const event = await createEvent(db, { seatsAvailable: 8 });
+    const user = await signInAs(db, 'user');
+    const booking = await createBooking(db, { userId: user.id, eventId: event.id, tickets: 2, totalMinor: 299900 });
+
+    const response = await request(app).post(`/api/bookings/${booking.id}/cancel`);
+
+    expect(response.status).toBe(401);
+    expect(await bookingState(booking.id)).toEqual({ status: 'confirmed', cancelReason: null });
+    expect(await seatsOf(event.id)).toBe(8);
+  });
+
   it('refuses with 403 for someone else\'s booking, 404 for an unknown one, 409 ALREADY_CANCELLED and 409 EVENT_STARTED, seats unchanged every time', async () => {
     const upcoming = await createEvent(db, { code: 'UPCOMING', seatsAvailable: 8 });
     const started = await createEvent(db, { code: 'STARTED', startsAt: new Date(testClock.now().getTime() - ONE_DAY_MS), seatsAvailable: 8 });
