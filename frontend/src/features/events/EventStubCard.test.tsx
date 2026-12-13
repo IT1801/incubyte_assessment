@@ -41,25 +41,13 @@ describe('EventStubCard', () => {
     ['sports', 'Sports', 'lucide-trophy'],
     ['theatre', 'Theatre', 'lucide-drama'],
   ])('shows a %s chip labelled %s with the %s icon', (category, label, iconClass) => {
-    render(<EventStubCard event={{ ...rockNight, category }} />);
+    render(<EventStubCard event={{ ...rockNight, category }} onBook={vi.fn()} />);
 
     expect(categoryChipFor(label)?.querySelector(`svg.${iconClass}`)).toBeInTheDocument();
   });
 
-  it.each<[string, number]>([
-    ['an available', 42],
-    ['a sold-out', 0],
-  ])('shows no ticket stepper and no Book button for %s event', (_label, seatsAvailable) => {
-    render(<EventStubCard event={{ ...rockNight, seatsAvailable }} />);
-
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
-    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.queryByText(/book/i)).not.toBeInTheDocument();
-  });
-
   it("shows a 'Sold out' badge with an icon instead of seats left when no seats remain", () => {
-    render(<EventStubCard event={{ ...rockNight, seatsAvailable: 0 }} />);
+    render(<EventStubCard event={{ ...rockNight, seatsAvailable: 0 }} onBook={vi.fn()} />);
 
     expect(
       screen.getByText('Sold out').querySelector('svg.lucide-ban[aria-hidden="true"]'),
