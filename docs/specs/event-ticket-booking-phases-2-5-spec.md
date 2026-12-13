@@ -39,9 +39,9 @@ Everything here follows the decisions in discovery. Where discovery listed an as
 - [ ] A price change does not alter existing bookings' totals (tested once bookings exist, in Slice B5).
 
 ### Slice B3: Admin adds seats (`POST /api/events/:id/add-seats`, body `{ "seats": 50 }`)
-- [ ] seatsAvailable increases by `seats`; the response is 200 with the event.
-- [ ] `seats` must be a whole number of at least 1 (400 `VALIDATION_FAILED` otherwise), and seats stay unchanged on error.
-- [ ] Adding seats to an event that has started → 409 `EVENT_STARTED`. Non-admin → 403. Unknown or deleted id → 404.
+- [x] seatsAvailable increases by `seats`; the response is 200 with the event.
+- [x] `seats` must be a whole number of at least 1 (400 `VALIDATION_FAILED` otherwise), and seats stay unchanged on error.
+- [x] Adding seats to an event that has started → 409 `EVENT_STARTED`. Non-admin → 403. Unknown or deleted id → 404.
 
 ### Slice B4: Admin deletes events (`DELETE /api/events/:id`) and admin listing
 - [ ] Delete is a soft delete (`deleted_at`), and the response is 204. A deleted event disappears from `GET /api/events` and from search, and can't be edited, booked or have seats added (404).
