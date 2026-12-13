@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { type AuthenticateDeps, createAuthenticate } from '../auth/authenticate.js';
 import { requireAdmin } from '../auth/require-admin.js';
-import { parseBody } from '../shared/validation.js';
+import { parseBody, parseIdParam } from '../shared/validation.js';
 import { createEventSchema, updateEventSchema } from './event-input.js';
 import { createEvent, listUpcoming, updateEvent, type EventsServiceDeps } from './events.service.js';
 
@@ -21,7 +21,7 @@ export function createEventsRouter(deps: EventsDeps): Router {
   });
   router.put('/:id', authenticate, requireAdmin, async (req, res) => {
     const input = parseBody(updateEventSchema(deps.clock.now()), req.body);
-    const updated = await updateEvent(deps, String(req.params.id), input);
+    const updated = await updateEvent(deps, parseIdParam(req.params.id, 'Event not found'), input);
     res.status(200).json(toEventResponse(updated));
   });
   return router;
