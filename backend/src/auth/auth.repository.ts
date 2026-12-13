@@ -53,6 +53,8 @@ export async function findRefreshTokenWithUser(db: Db, tokenHash: string) {
     .select({
       id: refreshTokens.id,
       expiresAt: refreshTokens.expiresAt,
+      rotatedAt: refreshTokens.rotatedAt,
+      revokedAt: refreshTokens.revokedAt,
       user: { id: users.id, name: users.name, email: users.email, role: users.role },
     })
     .from(refreshTokens)
@@ -68,6 +70,13 @@ export async function markRefreshTokenRotated(db: Db, id: string, rotatedAt: Dat
     .where(and(eq(refreshTokens.id, id), isNull(refreshTokens.rotatedAt), isNull(refreshTokens.revokedAt)))
     .returning({ id: refreshTokens.id });
   return rotated.length > 0;
+}
+
+export async function revokeAllRefreshTokensForUser(db: Db, userId: string, revokedAt: Date): Promise<void> {
+  await db
+    .update(refreshTokens)
+    .set({ revokedAt })
+    .where(and(eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt)));
 }
 
 function emailTaken(): ConflictError {

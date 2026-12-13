@@ -9,6 +9,7 @@ import {
   insertRefreshToken,
   insertUser,
   markRefreshTokenRotated,
+  revokeAllRefreshTokensForUser,
 } from './auth.repository.js';
 import { sessionExpired } from './authenticate.js';
 import { hashPassword, verifyPassword } from './passwords.js';
@@ -41,12 +42,25 @@ export async function login(deps: AuthDeps, input: LoginInput) {
 
 export async function refresh(deps: AuthDeps, token: string | undefined) {
   if (!token) throw sessionExpired();
-  const found = await findRefreshTokenWithUser(deps.db, hashRefreshToken(token));
+  const tokenHash = hashRefreshToken(token);
+  const found = await findRefreshTokenWithUser(deps.db, tokenHash);
   const now = deps.clock.now();
-  if (!found || found.expiresAt <= now) throw sessionExpired();
-  if (!(await markRefreshTokenRotated(deps.db, found.id, now))) throw sessionExpired();
+  if (!found || found.expiresAt <= now || found.revokedAt) throw sessionExpired();
+  if (found.rotatedAt) return rejectReuse(deps, found.user.id);
+  if (!(await markRefreshTokenRotated(deps.db, found.id, now))) return rejectLostRotation(deps, tokenHash);
   const { accessToken, refreshToken } = await issueSessionTokens(deps, found.user);
   return { accessToken, user: found.user, refreshToken };
+}
+
+async function rejectLostRotation(deps: AuthDeps, tokenHash: string): Promise<never> {
+  const current = await findRefreshTokenWithUser(deps.db, tokenHash);
+  if (current?.rotatedAt) return rejectReuse(deps, current.user.id);
+  throw sessionExpired();
+}
+
+async function rejectReuse({ db, clock }: AuthDeps, userId: string): Promise<never> {
+  await revokeAllRefreshTokensForUser(db, userId, clock.now());
+  throw sessionExpired();
 }
 
 async function issueSessionTokens({ db, clock, config }: AuthDeps, user: SessionUser) {
