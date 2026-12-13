@@ -136,6 +136,28 @@ describe('app routes', () => {
     expect(refreshCalls).toBe(1);
   });
 
+  it('sends the user to login with a session-ended message when the refresh after an expired request fails', async () => {
+    const sessionExpired = { error: { code: 'SESSION_EXPIRED', message: 'Please sign in to continue.' } };
+    let refreshCalls = 0;
+    server.use(
+      http.post('/api/auth/refresh', () => {
+        refreshCalls += 1;
+        if (refreshCalls === 1) return HttpResponse.json({ ...registeredSession, accessToken: 'stale-token' });
+        return HttpResponse.json(sessionExpired, { status: 401 });
+      }),
+      http.get('/api/events', () => HttpResponse.json(sessionExpired, { status: 401 })),
+    );
+
+    const router = renderAppAt('/events');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(screen.getByRole('alert')).toHaveTextContent('Your session has ended, please sign in again');
+    expect(screen.queryByRole('heading', { level: 1, name: 'Events' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('banner')?.textContent ?? '').not.toContain('Ana Silva');
+    expect(refreshCalls).toBe(2);
+  });
+
   it('never writes the access token to localStorage or sessionStorage, whether restored on load or from logging in', async () => {
     const restoredToken = 'restored-secret-token';
     const loginToken = 'login-secret-token';
