@@ -1,5 +1,6 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
+import { violatesConstraint } from '../shared/db-errors.js';
 import { ConflictError } from '../shared/errors.js';
 import { refreshTokens, users, USERS_EMAIL_UNIQUE_INDEX } from './auth.tables.js';
 
@@ -96,9 +97,4 @@ export async function revokeAllRefreshTokensForUser(db: Db, userId: string, revo
 
 function emailTaken(): ConflictError {
   return new ConflictError('EMAIL_TAKEN', 'Email already registered', { email: 'Email already registered' });
-}
-
-function violatesConstraint(error: unknown, constraint: string): boolean {
-  const cause = error instanceof Error && error.cause ? error.cause : error;
-  return typeof cause === 'object' && cause !== null && 'constraint' in cause && cause.constraint === constraint;
 }
