@@ -4,6 +4,7 @@ import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../test/msw-server';
 import { renderSignedIn } from '../../test/render-signed-in';
+import { ToastProvider } from '../../ui/Toast';
 import { EventsPage } from './EventsPage';
 import type { UpcomingEvent } from './types';
 
@@ -115,5 +116,35 @@ describe('EventsPage', () => {
     expect(await screen.findByRole('article', { name: zetaFest.name })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(requestCount).toBe(2);
+  });
+
+  it('books the chosen tickets, showing Booking… while waiting, then a toast and fewer seats left', async () => {
+    let bookedBody: unknown = null;
+    server.use(
+      http.get('/api/events', () => HttpResponse.json([{ ...zetaFest, seatsAvailable: 5 }])),
+      http.post('/api/events/event-1/book', async ({ request }) => {
+        bookedBody = await request.json();
+        await delay(50);
+        return HttpResponse.json(
+          { id: 'booking-1', eventId: 'event-1', tickets: 2, totalPrice: 90, bookedAt: '2026-12-13T10:00:00.000Z', status: 'confirmed' },
+          { status: 201 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    renderSignedIn(
+      <ToastProvider>
+        <EventsPage />
+      </ToastProvider>,
+    );
+    await user.click(await screen.findByRole('button', { name: 'Increase tickets' }));
+
+    await user.click(screen.getByRole('button', { name: 'Book' }));
+
+    expect(screen.getByRole('button', { name: 'Booking…' })).toBeDisabled();
+    expect(await screen.findByRole('status')).toHaveTextContent('Booked 2 tickets');
+    expect(bookedBody).toEqual({ tickets: 2 });
+    expect(screen.getByText('3 seats left')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Book' })).toBeEnabled();
   });
 });
