@@ -10,6 +10,7 @@ type ApiClientOptions = {
 export type ApiClient = {
   setAccessToken(token: string | null): void;
   getJson<T>(url: string): Promise<T>;
+  postJson<T>(url: string, body?: unknown): Promise<T>;
 };
 
 export function createApiClient({ refresh, onRefreshed, onSessionEnded }: ApiClientOptions): ApiClient {
@@ -35,22 +36,33 @@ export function createApiClient({ refresh, onRefreshed, onSessionEnded }: ApiCli
     throw error;
   }
 
-  function sendAuthorized<T>(url: string): Promise<T> {
-    return requestJson(url, { headers: authorizationHeaders(accessToken) });
+  function sendAuthorized<T>(url: string, init: RequestInit = {}): Promise<T> {
+    return requestJson(url, { ...init, headers: { ...init.headers, ...authorizationHeaders(accessToken) } });
+  }
+
+  async function sendWithRefresh<T>(url: string, init?: RequestInit): Promise<T> {
+    try {
+      return await sendAuthorized<T>(url, init);
+    } catch (error) {
+      if (!isExpiredToken(error)) throw error;
+      await refreshAccessToken();
+      return sendAuthorized<T>(url, init);
+    }
   }
 
   return {
     setAccessToken(token) {
       accessToken = token;
     },
-    async getJson<T>(url: string): Promise<T> {
-      try {
-        return await sendAuthorized<T>(url);
-      } catch (error) {
-        if (!isExpiredToken(error)) throw error;
-        await refreshAccessToken();
-        return sendAuthorized<T>(url);
-      }
+    getJson<T>(url: string): Promise<T> {
+      return sendWithRefresh<T>(url);
+    },
+    postJson<T>(url: string, body?: unknown): Promise<T> {
+      return sendWithRefresh<T>(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body ?? {}),
+      });
     },
   };
 }
