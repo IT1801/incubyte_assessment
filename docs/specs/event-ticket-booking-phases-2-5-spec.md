@@ -66,9 +66,9 @@ Everything here follows the decisions in discovery. Where discovery listed an as
 - [x] Two simultaneous cancels of the same booking: exactly one succeeds and the seats are returned once.
 
 ### Slice B7: Search (`GET /api/events/search`)
-- [ ] Query params: `q` (part of the name OR venue, case-insensitive), `category` (repeatable; matches any), `from` and `to` (inclusive date range on startsAt; either optional), `minPrice` and `maxPrice` (inclusive, in rupees; either optional).
-- [ ] All filters combine with AND. Only upcoming, non-deleted events are returned (a past `from` can't bring past events back), soonest first, ties by name.
-- [ ] Invalid params (bad date, bad category, negative price, min > max) → 400 `VALIDATION_FAILED`. No params at all → the same as the upcoming list.
+- [x] Query params: `q` (part of the name OR venue, case-insensitive), `category` (repeatable; matches any), `from` and `to` (inclusive date range on startsAt; either optional), `minPrice` and `maxPrice` (inclusive, in rupees; either optional).
+- [x] All filters combine with AND. Only upcoming, non-deleted events are returned (a past `from` can't bring past events back), soonest first, ties by name.
+- [x] Invalid params (bad date, bad category, negative price, min > max) → 400 `VALIDATION_FAILED`. No params at all → the same as the upcoming list.
 
 ---
 
