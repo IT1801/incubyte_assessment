@@ -80,4 +80,25 @@ describe('POST /api/auth/refresh', () => {
       .set('Authorization', `Bearer ${response.body.accessToken}`);
     expect(events.status).toBe(200);
   });
+
+  it('rejects a refresh token that has already been exchanged as an expired session', async () => {
+    const registered = await request(appAt(signInTime))
+      .post('/api/auth/register')
+      .send({ name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' });
+    const originalCookie = `refresh_token=${refreshTokenValueFrom(registered)}`;
+    const firstExchange = await request(appAt(new Date(signInTime.getTime() + ONE_HOUR_MS)))
+      .post('/api/auth/refresh')
+      .set('Cookie', originalCookie);
+    expect(firstExchange.status).toBe(200);
+
+    const reuse = await request(appAt(new Date(signInTime.getTime() + 2 * ONE_HOUR_MS)))
+      .post('/api/auth/refresh')
+      .set('Cookie', originalCookie);
+
+    expect({ status: reuse.status, body: reuse.body, refreshCookie: refreshCookieFrom(reuse) }).toEqual({
+      status: 401,
+      body: { error: { code: 'SESSION_EXPIRED', message: expect.any(String) } },
+      refreshCookie: undefined,
+    });
+  });
 });
