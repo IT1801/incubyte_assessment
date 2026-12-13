@@ -70,4 +70,15 @@ describe('EventStubCard', () => {
     expect(card.getByRole('button', { name: 'Increase tickets' })).toBeDisabled();
     expect(card.getByRole('button', { name: 'Book' })).toBeEnabled();
   });
+
+  it("shows a disabled 'Sold out' button when no seats remain and a disabled 'Event started' button once the event has started", () => {
+    const { rerender } = render(<EventStubCard event={{ ...rockNight, seatsAvailable: 0 }} onBook={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Sold out' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Book' })).not.toBeInTheDocument();
+
+    rerender(<EventStubCard event={{ ...rockNight, startsAt: new Date(Date.now() - 60_000).toISOString() }} onBook={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Event started' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Book' })).not.toBeInTheDocument();
+  });
 });
