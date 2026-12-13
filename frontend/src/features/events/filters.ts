@@ -28,3 +28,17 @@ export function toSearchParams(filters: EventFilters): URLSearchParams {
 export function countActiveFilters(filters: EventFilters): number {
   return Array.from(toSearchParams(filters)).length;
 }
+
+export function filtersFromSearchParams(params: URLSearchParams): EventFilters {
+  const categories = params
+    .getAll('category')
+    .filter((value): value is EventCategory => (EVENT_CATEGORIES as string[]).includes(value));
+  return {
+    q: params.get('q') ?? '',
+    categories,
+    from: params.get('from') ?? '',
+    to: params.get('to') ?? '',
+    minPrice: params.get('minPrice') ?? '',
+    maxPrice: params.get('maxPrice') ?? '',
+  };
+}

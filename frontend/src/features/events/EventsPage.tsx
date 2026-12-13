@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Ticket } from 'lucide-react';
+import { useSearchParams } from 'react-router';
 import { Alert } from '../../ui/Alert';
 import { useSession } from '../auth/SessionProvider';
 import { Button } from '../../ui/Button';
@@ -10,14 +11,16 @@ import { bookTickets } from './book-api';
 import { ActiveFilterChips } from './ActiveFilterChips';
 import { EventStubCard } from './EventStubCard';
 import { FilterPanel } from './FilterPanel';
-import { NO_FILTERS, countActiveFilters, type EventFilters } from './filters';
+import { NO_FILTERS, countActiveFilters, filtersFromSearchParams, toSearchParams, type EventFilters } from './filters';
 import type { UpcomingEvent } from './types';
 import { useUpcomingEvents } from './useUpcomingEvents';
 
 const SKELETON_COUNT = 3;
 
 export function EventsPage() {
-  const [filters, setFilters] = useState<EventFilters>(NO_FILTERS);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = filtersFromSearchParams(searchParams);
+  const setFilters = (next: EventFilters) => setSearchParams(toSearchParams(next), { replace: true });
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const upcomingEvents = useUpcomingEvents(filters);
   const activeCount = countActiveFilters(filters);
