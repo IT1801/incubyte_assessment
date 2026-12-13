@@ -80,6 +80,13 @@ export async function markRefreshTokenRotated(db: Db, id: string, rotatedAt: Dat
   return rotated.length > 0;
 }
 
+export async function revokeRefreshToken(db: Db, tokenHash: string, revokedAt: Date): Promise<void> {
+  await db
+    .update(refreshTokens)
+    .set({ revokedAt })
+    .where(and(eq(refreshTokens.tokenHash, tokenHash), isNull(refreshTokens.revokedAt)));
+}
+
 export async function revokeAllRefreshTokensForUser(db: Db, userId: string, revokedAt: Date): Promise<void> {
   await db
     .update(refreshTokens)

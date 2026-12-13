@@ -10,6 +10,7 @@ import {
   insertUser,
   markRefreshTokenRotated,
   revokeAllRefreshTokensForUser,
+  revokeRefreshToken,
 } from './auth.repository.js';
 import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from './passwords.js';
 import { generateRefreshToken, hashRefreshToken, refreshTokenExpiry } from './refresh-tokens.js';
@@ -49,6 +50,11 @@ export async function refresh(deps: AuthDeps, token: unknown) {
   if (!(await markRefreshTokenRotated(deps.db, found.id, now))) return rejectLostRotation(deps, tokenHash);
   const { accessToken, refreshToken } = await issueSessionTokens(deps, found.user);
   return { accessToken, user: found.user, refreshToken };
+}
+
+export async function logout(deps: AuthDeps, token: unknown): Promise<void> {
+  if (typeof token !== 'string') return;
+  await revokeRefreshToken(deps.db, hashRefreshToken(token), deps.clock.now());
 }
 
 async function rejectLostRotation(deps: AuthDeps, tokenHash: string): Promise<never> {
