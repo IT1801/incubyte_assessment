@@ -62,4 +62,29 @@ describe('api-client', () => {
       onSessionEndedCalls: 0,
     });
   });
+
+  it('surfaces the error without refreshing again when the retried request is still rejected', async () => {
+    let eventsAttempts = 0;
+    let refreshCalls = 0;
+    server.use(
+      http.get('/api/events', () => {
+        eventsAttempts += 1;
+        return expiredResponse();
+      }),
+      http.post('/api/auth/refresh', () => {
+        refreshCalls += 1;
+        return HttpResponse.json(refreshedSession);
+      }),
+    );
+    const client = createApiClient({ refresh, onRefreshed: vi.fn(), onSessionEnded: vi.fn() });
+    client.setAccessToken('expired-token');
+
+    const error = await client.getJson('/api/events').catch((caught: unknown) => caught);
+
+    expect({ error, refreshCalls, eventsAttempts }).toEqual({
+      error: expect.objectContaining({ status: 401, code: 'SESSION_EXPIRED' }),
+      refreshCalls: 1,
+      eventsAttempts: 2,
+    });
+  });
 });
