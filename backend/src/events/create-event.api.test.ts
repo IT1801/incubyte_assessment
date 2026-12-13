@@ -42,4 +42,16 @@ describe('POST /api/events', () => {
       expect.objectContaining({ id: response.body.id, code: 'ROCK-2026', priceMinor: 149950, seatsAvailable: 120 }),
     ]);
   });
+
+  it('rejects a non-admin with 403 FORBIDDEN and creates no event', async () => {
+    const user = await signInAs(db, 'user');
+
+    const response = await request(app).post('/api/events').set('Authorization', user.authorization).send(validBody);
+
+    expect({ status: response.status, body: response.body, stored: await db.select().from(events) }).toEqual({
+      status: 403,
+      body: { error: { code: 'FORBIDDEN', message: expect.any(String) } },
+      stored: [],
+    });
+  });
 });
