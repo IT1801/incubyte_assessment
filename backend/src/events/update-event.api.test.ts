@@ -45,4 +45,31 @@ describe('PUT /api/events/:id', () => {
     const [stored] = await db.select().from(events).where(eq(events.id, event.id));
     expect(stored).toMatchObject({ code: 'JAZZ-2026', priceMinor: 79900, seatsAvailable: 120 });
   });
+
+  it('rejects a code used by another event in any letter case with 409 EVENT_CODE_TAKEN, but allows keeping its own code', async () => {
+    await createEvent(db, { code: 'ROCK-2026', name: 'Rock Night' });
+    const jazz = await createEvent(db, { code: 'JAZZ-2026', name: 'Jazz Evening' });
+    const admin = await signInAs(db, 'admin');
+
+    const taken = await request(app)
+      .put(`/api/events/${jazz.id}`)
+      .set('Authorization', admin.authorization)
+      .send({ ...changes, code: 'rock-2026' });
+    const unchanged = await db.select().from(events).where(eq(events.id, jazz.id));
+    const ownCode = await request(app)
+      .put(`/api/events/${jazz.id}`)
+      .set('Authorization', admin.authorization)
+      .send({ ...changes, code: 'Jazz-2026', name: 'Renamed Jazz' });
+
+    expect({ status: taken.status, body: taken.body }).toEqual({
+      status: 409,
+      body: { error: { code: 'EVENT_CODE_TAKEN', message: expect.any(String), fields: { code: expect.any(String) } } },
+    });
+    expect(unchanged).toEqual([jazz]);
+    expect({ status: ownCode.status, code: ownCode.body.code, name: ownCode.body.name }).toEqual({
+      status: 200,
+      code: 'JAZZ-2026',
+      name: 'Renamed Jazz',
+    });
+  });
 });
