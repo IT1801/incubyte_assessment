@@ -5,7 +5,8 @@ import { CategoryChip } from '../../ui/CategoryChip';
 import { useToast } from '../../ui/Toast';
 import { formatEventDate, formatPrice } from '../../ui/format';
 import { useSession } from '../auth/SessionProvider';
-import { createEvent, fetchAdminEvents, updateEvent, type AdminEvent, type EventDetails } from './admin-api';
+import { addSeats, createEvent, fetchAdminEvents, updateEvent, type AdminEvent, type EventDetails } from './admin-api';
+import { AddSeatsDialog } from './AddSeatsDialog';
 import { EventForm } from './EventForm';
 
 type EventsState = { status: 'loading' } | { status: 'loaded'; events: AdminEvent[] } | { status: 'error' };
@@ -59,6 +60,7 @@ function ManagedEvents({ initialEvents }: { initialEvents: AdminEvent[] }) {
   const [events, setEvents] = useState(initialEvents);
   const [isAdding, setIsAdding] = useState(false);
   const [editing, setEditing] = useState<AdminEvent | null>(null);
+  const [addingSeatsTo, setAddingSeatsTo] = useState<AdminEvent | null>(null);
 
   async function addEvent(details: EventDetails, seatsAvailable: number | undefined) {
     const created = await createEvent(apiClient, { ...details, seatsAvailable: seatsAvailable ?? 0 });
@@ -74,14 +76,30 @@ function ManagedEvents({ initialEvents }: { initialEvents: AdminEvent[] }) {
     showToast('Event updated');
   }
 
+  async function saveSeats(event: AdminEvent, seats: number) {
+    const updated = await addSeats(apiClient, event.id, seats);
+    setEvents((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+    setAddingSeatsTo(null);
+    showToast('Seats added');
+  }
+
+  const rowActions = { onEdit: setEditing, onAddSeats: setAddingSeatsTo };
+
   return (
     <div className="mt-6 flex flex-col gap-4">
       <Button type="button" className="self-start" onClick={() => setIsAdding(true)}>
         Add event
       </Button>
-      <EventsTable events={events} onEdit={setEditing} />
-      <EventCards events={events} onEdit={setEditing} />
+      <EventsTable events={events} {...rowActions} />
+      <EventCards events={events} {...rowActions} />
       {isAdding && <EventForm title="Add event" onSubmit={addEvent} onClose={() => setIsAdding(false)} />}
+      {addingSeatsTo && (
+        <AddSeatsDialog
+          event={addingSeatsTo}
+          onAddSeats={(seats) => saveSeats(addingSeatsTo, seats)}
+          onClose={() => setAddingSeatsTo(null)}
+        />
+      )}
       {editing && (
         <EventForm
           title="Edit event"
@@ -106,9 +124,9 @@ function PastLabel() {
   );
 }
 
-type RowActions = { onEdit: (event: AdminEvent) => void };
+type RowActions = { onEdit: (event: AdminEvent) => void; onAddSeats: (event: AdminEvent) => void };
 
-function EventsTable({ events, onEdit }: { events: AdminEvent[] } & RowActions) {
+function EventsTable({ events, ...actions }: { events: AdminEvent[] } & RowActions) {
   return (
     <table aria-label="Events" className="hidden w-full text-left lg:table">
       <thead className="text-sm text-text-muted">
@@ -138,7 +156,7 @@ function EventsTable({ events, onEdit }: { events: AdminEvent[] } & RowActions) 
             <td className="p-2 tabular-nums">{formatPrice(event.price)}</td>
             <td className="p-2 tabular-nums">{event.seatsAvailable}</td>
             <td className="p-2">
-              <EventActions event={event} onEdit={onEdit} />
+              <EventActions event={event} {...actions} />
             </td>
           </tr>
         ))}
@@ -147,17 +165,17 @@ function EventsTable({ events, onEdit }: { events: AdminEvent[] } & RowActions) 
   );
 }
 
-function EventCards({ events, onEdit }: { events: AdminEvent[] } & RowActions) {
+function EventCards({ events, ...actions }: { events: AdminEvent[] } & RowActions) {
   return (
     <ul aria-label="Events" className="flex flex-col gap-4 lg:hidden">
       {events.map((event) => (
-        <EventCard key={event.id} event={event} onEdit={onEdit} />
+        <EventCard key={event.id} event={event} {...actions} />
       ))}
     </ul>
   );
 }
 
-function EventCard({ event, onEdit }: { event: AdminEvent } & RowActions) {
+function EventCard({ event, ...actions }: { event: AdminEvent } & RowActions) {
   const nameId = useId();
   return (
     <li aria-labelledby={nameId} className="flex flex-col gap-2 rounded-lg bg-surface p-4">
@@ -172,16 +190,19 @@ function EventCard({ event, onEdit }: { event: AdminEvent } & RowActions) {
       <p className="text-sm tabular-nums">
         {formatPrice(event.price)} · {event.seatsAvailable} seats
       </p>
-      <EventActions event={event} onEdit={onEdit} />
+      <EventActions event={event} {...actions} />
     </li>
   );
 }
 
-function EventActions({ event, onEdit }: { event: AdminEvent } & RowActions) {
+function EventActions({ event, onEdit, onAddSeats }: { event: AdminEvent } & RowActions) {
   return (
     <div className="flex gap-2">
       <Button type="button" variant="outline" aria-label={`Edit ${event.name}`} onClick={() => onEdit(event)}>
         Edit
+      </Button>
+      <Button type="button" variant="outline" aria-label={`Add seats to ${event.name}`} onClick={() => onAddSeats(event)}>
+        Add seats
       </Button>
     </div>
   );
