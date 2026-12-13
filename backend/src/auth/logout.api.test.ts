@@ -30,6 +30,32 @@ function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
+function clearedRefreshCookieChecks(response: request.Response, respondedAt: Date) {
+  const clearingCookie = refreshCookieFrom(response) ?? '';
+  const attributes = clearingCookie.split(';').map((part) => part.trim());
+  const expiresAttribute = attributes.find((part) => part.startsWith('Expires=')) ?? '';
+  const expiresAt = new Date(expiresAttribute.slice('Expires='.length));
+  return {
+    status: response.status,
+    valueIsEmpty: /^refresh_token=;/.test(clearingCookie),
+    expiresNoLaterThanResponse: expiresAt.getTime() <= respondedAt.getTime(),
+    path: attributes.includes('Path=/api/auth'),
+    httpOnly: attributes.includes('HttpOnly'),
+    secure: attributes.includes('Secure'),
+    sameSiteStrict: attributes.includes('SameSite=Strict'),
+  };
+}
+
+const CLEARED_REFRESH_COOKIE = {
+  status: 204,
+  valueIsEmpty: true,
+  expiresNoLaterThanResponse: true,
+  path: true,
+  httpOnly: true,
+  secure: true,
+  sameSiteStrict: true,
+};
+
 async function storedTokenStates() {
   const rows = await db.select().from(refreshTokens);
   return rows.map(({ tokenHash, revokedAt, rotatedAt }) => ({ tokenHash, revokedAt, rotatedAt }));
@@ -91,27 +117,7 @@ describe('POST /api/auth/logout', () => {
       .post('/api/auth/logout')
       .set('Cookie', `refresh_token=${refreshTokenValueFrom(registered)}`);
 
-    const clearingCookie = refreshCookieFrom(logout) ?? '';
-    const attributes = clearingCookie.split(';').map((part) => part.trim());
-    const expiresAttribute = attributes.find((part) => part.startsWith('Expires=')) ?? '';
-    const expiresAt = new Date(expiresAttribute.slice('Expires='.length));
-    expect({
-      status: logout.status,
-      valueIsEmpty: /^refresh_token=;/.test(clearingCookie),
-      expiresNoLaterThanLogout: expiresAt.getTime() <= logoutTime.getTime(),
-      path: attributes.includes('Path=/api/auth'),
-      httpOnly: attributes.includes('HttpOnly'),
-      secure: attributes.includes('Secure'),
-      sameSiteStrict: attributes.includes('SameSite=Strict'),
-    }).toEqual({
-      status: 204,
-      valueIsEmpty: true,
-      expiresNoLaterThanLogout: true,
-      path: true,
-      httpOnly: true,
-      secure: true,
-      sameSiteStrict: true,
-    });
+    expect(clearedRefreshCookieChecks(logout, logoutTime)).toEqual(CLEARED_REFRESH_COOKIE);
   });
 
   it("revokes only the logged-out session, leaving the same user's other sessions and other users signed in", async () => {
@@ -168,6 +174,68 @@ describe('POST /api/auth/logout', () => {
       benRefresh: { status: 200, email: 'ben@example.com' },
       loggedOutSessionRefresh: { status: 401, code: 'SESSION_EXPIRED' },
       anaSessionBNextRefresh: { status: 200, email: 'ana@example.com' },
+    });
+  });
+
+  it('succeeds and clears the cookie even when the refresh token is missing, empty, unknown, revoked, expired or already rotated', async () => {
+    const registered = await request(appAt(signInTime))
+      .post('/api/auth/register')
+      .send({ name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' });
+    const issuedToken = refreshTokenValueFrom(registered);
+    const firstLogoutTime = new Date(signInTime.getTime() + ONE_HOUR_MS);
+    const secondLogoutTime = new Date(firstLogoutTime.getTime() + ONE_HOUR_MS);
+    const logoutAt = (time: Date, cookie?: string) => {
+      const call = request(appAt(time)).post('/api/auth/logout');
+      return cookie === undefined ? call : call.set('Cookie', cookie);
+    };
+
+    const noCookie = await logoutAt(firstLogoutTime);
+    const emptyCookie = await logoutAt(firstLogoutTime, 'refresh_token=');
+    const tokensBeforeUnknown = await storedTokenStates();
+    const unknownToken = await logoutAt(firstLogoutTime, 'refresh_token=never-issued-token');
+    const tokensAfterUnknown = await storedTokenStates();
+    await logoutAt(firstLogoutTime, `refresh_token=${issuedToken}`);
+    const alreadyRevoked = await logoutAt(secondLogoutTime, `refresh_token=${issuedToken}`);
+    const revokedTokenState = (await storedTokenStates()).find(({ tokenHash }) => tokenHash === sha256(issuedToken));
+
+    const loggedIn = await request(appAt(signInTime))
+      .post('/api/auth/login')
+      .send({ email: 'ana@example.com', password: 'correct-horse' });
+    const eightDaysLater = new Date(signInTime.getTime() + 8 * 24 * ONE_HOUR_MS);
+    const expiredToken = await logoutAt(eightDaysLater, `refresh_token=${refreshTokenValueFrom(loggedIn)}`);
+
+    const secondLogin = await request(appAt(signInTime))
+      .post('/api/auth/login')
+      .send({ email: 'ana@example.com', password: 'correct-horse' });
+    const staleToken = refreshTokenValueFrom(secondLogin);
+    const rotated = await request(appAt(firstLogoutTime))
+      .post('/api/auth/refresh')
+      .set('Cookie', `refresh_token=${staleToken}`);
+    const staleRotatedToken = await logoutAt(secondLogoutTime, `refresh_token=${staleToken}`);
+    const currentSessionRefresh = await request(appAt(secondLogoutTime))
+      .post('/api/auth/refresh')
+      .set('Cookie', `refresh_token=${refreshTokenValueFrom(rotated)}`);
+
+    expect({
+      noCookie: clearedRefreshCookieChecks(noCookie, firstLogoutTime),
+      emptyCookie: clearedRefreshCookieChecks(emptyCookie, firstLogoutTime),
+      unknownToken: clearedRefreshCookieChecks(unknownToken, firstLogoutTime),
+      unknownTokenChangesNoRows: tokensAfterUnknown,
+      alreadyRevoked: clearedRefreshCookieChecks(alreadyRevoked, secondLogoutTime),
+      alreadyRevokedKeepsFirstRevocationTime: revokedTokenState?.revokedAt,
+      expiredToken: clearedRefreshCookieChecks(expiredToken, eightDaysLater),
+      staleRotatedToken: clearedRefreshCookieChecks(staleRotatedToken, secondLogoutTime),
+      currentSessionStillRefreshes: currentSessionRefresh.status,
+    }).toEqual({
+      noCookie: CLEARED_REFRESH_COOKIE,
+      emptyCookie: CLEARED_REFRESH_COOKIE,
+      unknownToken: CLEARED_REFRESH_COOKIE,
+      unknownTokenChangesNoRows: tokensBeforeUnknown,
+      alreadyRevoked: CLEARED_REFRESH_COOKIE,
+      alreadyRevokedKeepsFirstRevocationTime: firstLogoutTime,
+      expiredToken: CLEARED_REFRESH_COOKIE,
+      staleRotatedToken: CLEARED_REFRESH_COOKIE,
+      currentSessionStillRefreshes: 200,
     });
   });
 });
