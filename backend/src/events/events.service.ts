@@ -11,7 +11,7 @@ export function listUpcoming({ db, clock }: EventsServiceDeps) {
 
 export function createEvent({ db }: EventsServiceDeps, input: CreateEventInput) {
   return insertEvent(db, {
-    code: input.code,
+    code: input.code.toUpperCase(),
     name: input.name,
     venue: input.venue,
     category: input.category,

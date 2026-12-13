@@ -2,6 +2,8 @@ import { sql } from 'drizzle-orm';
 import { check, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { CATEGORIES } from './category.js';
 
+export const EVENTS_CODE_UNIQUE_INDEX = 'events_code_unique';
+
 export const events = pgTable(
   'events',
   {
@@ -17,7 +19,7 @@ export const events = pgTable(
   (table) => [
     check('events_seats_available_not_negative', sql`${table.seatsAvailable} >= 0`),
     check('events_price_minor_not_negative', sql`${table.priceMinor} >= 0`),
-    uniqueIndex('events_code_unique').on(table.code),
+    uniqueIndex(EVENTS_CODE_UNIQUE_INDEX).on(table.code),
   ],
 );
 

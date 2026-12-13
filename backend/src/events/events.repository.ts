@@ -1,6 +1,8 @@
 import { asc, gt } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
-import { events, type NewEvent } from './events.tables.js';
+import { ConflictError } from '../shared/errors.js';
+import { violatesConstraint } from '../shared/db-errors.js';
+import { events, EVENTS_CODE_UNIQUE_INDEX, type NewEvent } from './events.tables.js';
 
 export async function listUpcomingEvents(db: Db, now: Date) {
   return db
@@ -20,7 +22,20 @@ export async function insertEventsSkippingExistingCodes(db: Db, rows: NewEvent[]
 }
 
 export async function insertEvent(db: Db, row: NewEvent) {
-  const [event] = await db.insert(events).values(row).returning();
+  const [event] = await db
+    .insert(events)
+    .values(row)
+    .returning()
+    .catch((error: unknown) => {
+      if (violatesConstraint(error, EVENTS_CODE_UNIQUE_INDEX)) throw eventCodeTaken();
+      throw error;
+    });
   if (!event) throw new Error('Event insert returned no row');
   return event;
+}
+
+function eventCodeTaken(): ConflictError {
+  return new ConflictError('EVENT_CODE_TAKEN', 'That event code is already in use', {
+    code: 'That event code is already in use',
+  });
 }
