@@ -1,5 +1,5 @@
 import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm';
-import type { Db } from '../db/client.js';
+import type { Db, DbTransaction } from '../db/client.js';
 import { ConflictError } from '../shared/errors.js';
 import { violatesConstraint } from '../shared/db-errors.js';
 import { events, EVENTS_CODE_UNIQUE_INDEX, type NewEvent } from './events.tables.js';
@@ -62,7 +62,7 @@ export async function addSeatsToUpcomingEvent(db: Db, id: string, now: Date, sea
   return event;
 }
 
-export async function softDeleteEvent(db: Db, id: string, now: Date) {
+export async function softDeleteEvent(db: DbTransaction, id: string, now: Date) {
   const [event] = await db
     .update(events)
     .set({ deletedAt: now })

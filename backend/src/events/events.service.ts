@@ -1,10 +1,12 @@
-import type { Db } from '../db/client.js';
+import type { Db, DbTransaction } from '../db/client.js';
 import type { Clock } from '../shared/clock.js';
 import type { CreateEventInput, UpdateEventInput } from './event-input.js';
 import { eventNotFound, eventStarted } from './event-errors.js';
 import { addSeatsToUpcomingEvent, listAllEvents, findEventById, insertEvent, softDeleteEvent, updateUpcomingEventById, listUpcomingEvents } from './events.repository.js';
 
-export type EventsServiceDeps = { db: Db; clock: Clock };
+export type OnEventDeleted = (eventId: string, tx: DbTransaction) => Promise<void>;
+
+export type EventsServiceDeps = { db: Db; clock: Clock; onEventDeleted: OnEventDeleted };
 
 export function listUpcoming({ db, clock }: EventsServiceDeps) {
   return listUpcomingEvents(db, clock.now());
@@ -43,9 +45,13 @@ export function createEvent({ db }: EventsServiceDeps, input: CreateEventInput) 
   });
 }
 
-export async function deleteEvent({ db, clock }: EventsServiceDeps, id: string): Promise<void> {
-  const deleted = await softDeleteEvent(db, id, clock.now());
-  if (!deleted) throw eventNotFound();
+export async function deleteEvent({ db, clock, onEventDeleted }: EventsServiceDeps, id: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const now = clock.now();
+    const deleted = await softDeleteEvent(tx, id, now);
+    if (!deleted) throw eventNotFound();
+    if (deleted.startsAt > now) await onEventDeleted(id, tx);
+  });
 }
 
 export async function listAllForAdmin({ db, clock }: EventsServiceDeps) {

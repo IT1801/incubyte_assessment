@@ -16,3 +16,5 @@ export function createDb(connectionString: string, maxConnections = 10) {
 }
 
 export type Db = ReturnType<typeof createDb>['db'];
+
+export type DbTransaction = Parameters<Parameters<Db['transaction']>[0]>[0];
