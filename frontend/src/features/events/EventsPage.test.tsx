@@ -142,4 +142,24 @@ describe('EventsPage', () => {
     expect(screen.getByText('3 seats left')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Book' })).toBeEnabled();
   });
+
+  it('shows the API error inline on the card and leaves the seats unchanged when booking fails', async () => {
+    server.use(
+      http.get('/api/events', () => HttpResponse.json([{ ...zetaFest, seatsAvailable: 5 }])),
+      http.post('/api/events/event-1/book', () =>
+        HttpResponse.json(
+          { error: { code: 'NOT_ENOUGH_SEATS', message: 'Only 1 seat is left for this event.' } },
+          { status: 409 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderSignedIn(<EventsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Book' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Only 1 seat is left for this event.');
+    expect(screen.getByRole('button', { name: 'Book' })).toBeEnabled();
+    expect(screen.getByText('5 seats left')).toBeInTheDocument();
+  });
 });
