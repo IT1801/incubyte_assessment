@@ -96,4 +96,26 @@ describe('PUT /api/events/:id', () => {
     expect(await db.select().from(events).where(eq(events.id, startedAnHourAgo.id))).toEqual([startedAnHourAgo]);
     expect(await db.select().from(events).where(eq(events.id, upcoming.id))).toEqual([upcoming]);
   });
+
+  it('rejects a non-admin with 403 FORBIDDEN without changing the event, and answers 404 NOT_FOUND for an unknown id', async () => {
+    const event = await createEvent(db);
+    const user = await signInAs(db, 'user');
+    const admin = await signInAs(db, 'admin');
+
+    const asUser = await request(app).put(`/api/events/${event.id}`).set('Authorization', user.authorization).send(changes);
+    const unknown = await request(app)
+      .put('/api/events/00000000-0000-4000-8000-000000000099')
+      .set('Authorization', admin.authorization)
+      .send(changes);
+    const malformedId = await request(app).put('/api/events/not-a-uuid').set('Authorization', admin.authorization).send(changes);
+
+    expect({ status: asUser.status, body: asUser.body }).toEqual({
+      status: 403,
+      body: { error: { code: 'FORBIDDEN', message: expect.any(String) } },
+    });
+    const notFound = { status: 404, body: { error: { code: 'NOT_FOUND', message: expect.any(String) } } };
+    expect({ status: unknown.status, body: unknown.body }).toEqual(notFound);
+    expect({ status: malformedId.status, body: malformedId.body }).toEqual(notFound);
+    expect(await db.select().from(events)).toEqual([event]);
+  });
 });
