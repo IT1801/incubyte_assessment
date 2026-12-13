@@ -1,0 +1,19 @@
+import type { ApiClient } from '../auth/api-client';
+
+export type EventCategory = 'concert' | 'conference' | 'sports' | 'theatre';
+
+export type AdminEvent = {
+  id: string;
+  code: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  startsAt: string;
+  price: number;
+  seatsAvailable: number;
+  isPast: boolean;
+};
+
+export function fetchAdminEvents(apiClient: ApiClient): Promise<AdminEvent[]> {
+  return apiClient.getJson('/api/admin/events');
+}

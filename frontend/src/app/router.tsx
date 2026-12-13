@@ -5,6 +5,8 @@ import { RedirectIfSignedIn } from '../features/auth/RedirectIfSignedIn';
 import { RegisterPage } from '../features/auth/RegisterPage';
 import { RequireAuth } from '../features/auth/RequireAuth';
 import { SessionProvider } from '../features/auth/SessionProvider';
+import { AdminEventsPage } from '../features/admin/AdminEventsPage';
+import { RequireAdmin } from '../features/admin/RequireAdmin';
 import { MyBookingsPage } from '../features/bookings/MyBookingsPage';
 import { EventsPage } from '../features/events/EventsPage';
 import { AppShell } from './AppShell';
@@ -50,6 +52,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: '/events', element: <EventsPage /> },
               { path: '/bookings', element: <MyBookingsPage /> },
+              { element: <RequireAdmin />, children: [{ path: '/admin', element: <AdminEventsPage /> }] },
             ],
           },
         ],

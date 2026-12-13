@@ -30,6 +30,11 @@ export function AppShell() {
             <NavLink to="/bookings" className="ml-6 font-medium aria-[current=page]:text-primary">
               My Bookings
             </NavLink>
+            {user?.role === 'admin' && (
+              <NavLink to="/admin" className="ml-6 font-medium aria-[current=page]:text-primary">
+                Admin
+              </NavLink>
+            )}
           </nav>
           <div className="ml-auto flex items-center gap-2">
             {user && <UserMenu user={user} />}
