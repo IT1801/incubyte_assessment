@@ -54,4 +54,51 @@ describe('POST /api/events', () => {
       stored: [],
     });
   });
+
+  it('rejects invalid input with 400 VALIDATION_FAILED naming the field, and creates no event', async () => {
+    const admin = await signInAs(db, 'admin');
+    const invalid: Array<[string, Record<string, unknown>]> = [
+      ['code', { code: 'AB' }],
+      ['code', { code: 'A'.repeat(21) }],
+      ['code', { code: 'ROCK_2026' }],
+      ['name', { name: '   ' }],
+      ['name', { name: undefined }],
+      ['venue', { venue: '' }],
+      ['category', { category: 'party' }],
+      ['price', { price: -1 }],
+      ['price', { price: 10.999 }],
+      ['price', { price: '10' }],
+      ['seatsAvailable', { seatsAvailable: 1.5 }],
+      ['seatsAvailable', { seatsAvailable: -1 }],
+      ['startsAt', { startsAt: 'not-a-date' }],
+      ['startsAt', { startsAt: testClock.now().toISOString() }],
+      ['startsAt', { startsAt: '2026-02-28T10:00:00.000Z' }],
+    ];
+
+    const outcomes = [];
+    for (const [field, override] of invalid) {
+      const response = await request(app)
+        .post('/api/events')
+        .set('Authorization', admin.authorization)
+        .send({ ...validBody, ...override });
+      outcomes.push({
+        override,
+        status: response.status,
+        code: response.body.error?.code,
+        fields: Object.keys(response.body.error?.fields ?? {}),
+        expectedField: field,
+      });
+    }
+
+    expect(outcomes).toEqual(
+      invalid.map(([field, override]) => ({
+        override,
+        status: 400,
+        code: 'VALIDATION_FAILED',
+        fields: [field],
+        expectedField: field,
+      })),
+    );
+    expect(await db.select().from(events)).toEqual([]);
+  });
 });
