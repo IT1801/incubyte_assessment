@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../test/msw-server';
@@ -60,5 +61,73 @@ describe('MyBookingsPage', () => {
     expect(
       within(screen.getByRole('article', { name: 'Mango Live' })).getByText('Event cancelled'),
     ).toBeInTheDocument();
+  });
+
+  it('cancels a confirmed booking for an upcoming event after confirming in a dialog', async () => {
+    let cancelledPath = '';
+    server.use(
+      http.get('/api/bookings/me', () => HttpResponse.json([confirmedBooking])),
+      http.post('/api/bookings/:id/cancel', ({ request }) => {
+        cancelledPath = new URL(request.url).pathname;
+        return HttpResponse.json({ ...confirmedBooking, status: 'cancelled' });
+      }),
+    );
+    const user = userEvent.setup();
+    renderSignedIn(<MyBookingsPage />);
+
+    const booking = await screen.findByRole('article', { name: 'Zeta Fest' });
+    await user.click(within(booking).getByRole('button', { name: 'Cancel' }));
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Zeta Fest');
+    expect(dialog).toHaveTextContent('2 tickets');
+    expect(within(dialog).getByRole('button', { name: 'Keep booking' })).toHaveFocus();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel booking' }));
+
+    expect(await within(booking).findByText('Cancelled')).toBeInTheDocument();
+    expect(cancelledPath).toBe('/api/bookings/booking-1/cancel');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(within(booking).queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+  });
+
+  it('shows the reason instead of a Cancel button for bookings that cannot be cancelled', async () => {
+    const startedBooking: MyBooking = {
+      ...confirmedBooking,
+      id: 'booking-4',
+      event: { ...confirmedBooking.event, id: 'event-4', name: 'Past Gig', startsAt: '2020-01-10T19:00:00.000Z' },
+    };
+    server.use(
+      http.get('/api/bookings/me', () =>
+        HttpResponse.json([startedBooking, cancelledBooking, eventCancelledBooking]),
+      ),
+    );
+
+    renderSignedIn(<MyBookingsPage />);
+
+    await screen.findByRole('article', { name: 'Past Gig' });
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('article', { name: 'Past Gig' })).getByText('Event has started')).toBeInTheDocument();
+    expect(within(screen.getByRole('article', { name: 'Alpha Expo' })).getByText('Booking cancelled')).toBeInTheDocument();
+    expect(within(screen.getByRole('article', { name: 'Mango Live' })).getByText('Event was cancelled')).toBeInTheDocument();
+  });
+
+  it('keeps the dialog open and shows the API error when cancelling fails', async () => {
+    server.use(
+      http.get('/api/bookings/me', () => HttpResponse.json([confirmedBooking])),
+      http.post('/api/bookings/:id/cancel', () =>
+        HttpResponse.json(
+          { error: { code: 'EVENT_STARTED', message: 'This event has already started.' } },
+          { status: 409 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderSignedIn(<MyBookingsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel booking' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('This event has already started.');
   });
 });
