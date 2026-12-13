@@ -1,11 +1,11 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { signInAs, testClock, testConfig } from '../../test/api-setup.js';
+import { ONE_DAY_MS, signInAs, testClock, testConfig } from '../../test/api-setup.js';
 import { resetDb, TEST_DATABASE_URL } from '../../test/db.js';
 import { createEvent } from '../../test/factories.js';
 import { createApp } from '../app.js';
-import { createDb } from '../db/client.js';
+import { createDb, type DbTransaction } from '../db/client.js';
 import { events } from './events.tables.js';
 
 const { db, pool } = createDb(TEST_DATABASE_URL);
@@ -64,5 +64,41 @@ describe('DELETE /api/events/:id', () => {
       { status: 404, body: errorOf('NOT_FOUND') },
       { status: 404, body: errorOf('NOT_FOUND') },
     ]);
+  });
+
+  it('tells the onEventDeleted subscriber about a deleted upcoming event inside the delete transaction, but not about a started one', async () => {
+    const upcoming = await createEvent(db, { code: 'UPCOMING' });
+    const started = await createEvent(db, { code: 'STARTED', startsAt: new Date(testClock.now().getTime() - ONE_DAY_MS) });
+    const admin = await signInAs(db, 'admin');
+    const calls: Array<{ eventId: string; deletedAtSeenByHook: Date | null | undefined }> = [];
+    const onEventDeleted = async (eventId: string, tx: DbTransaction) => {
+      const [row] = await tx.select().from(events).where(eq(events.id, eventId));
+      calls.push({ eventId, deletedAtSeenByHook: row?.deletedAt });
+    };
+    const appWithHook = createApp({ db, clock: testClock, config: testConfig, onEventDeleted });
+
+    const deleteStarted = await request(appWithHook).delete(`/api/events/${started.id}`).set('Authorization', admin.authorization);
+    const deleteUpcoming = await request(appWithHook).delete(`/api/events/${upcoming.id}`).set('Authorization', admin.authorization);
+
+    expect([deleteStarted.status, deleteUpcoming.status]).toEqual([204, 204]);
+    expect(calls).toEqual([{ eventId: upcoming.id, deletedAtSeenByHook: testClock.now() }]);
+  });
+
+  it('rolls the delete back when the onEventDeleted subscriber fails', async () => {
+    const event = await createEvent(db);
+    const admin = await signInAs(db, 'admin');
+    const failingApp = createApp({
+      db,
+      clock: testClock,
+      config: testConfig,
+      onEventDeleted: async () => {
+        throw new Error('subscriber failed');
+      },
+    });
+
+    const response = await request(failingApp).delete(`/api/events/${event.id}`).set('Authorization', admin.authorization);
+
+    const [row] = await db.select().from(events).where(eq(events.id, event.id));
+    expect({ status: response.status, deletedAt: row?.deletedAt }).toEqual({ status: 500, deletedAt: null });
   });
 });
