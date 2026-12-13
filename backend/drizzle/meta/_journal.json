@@ -50,6 +50,13 @@
       "when": 1797115396709,
       "tag": "0006_events_code_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797120440602,
+      "tag": "0007_add_refresh_token_rotation_columns",
+      "breakpoints": true
     }
   ]
 }

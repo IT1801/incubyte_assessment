@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { ConflictError } from '../shared/errors.js';
 import { refreshTokens, users, USERS_EMAIL_UNIQUE_INDEX } from './auth.tables.js';
@@ -51,6 +51,7 @@ export async function insertRefreshToken(db: Db, newToken: NewRefreshToken): Pro
 export async function findRefreshTokenWithUser(db: Db, tokenHash: string) {
   const [found] = await db
     .select({
+      id: refreshTokens.id,
       expiresAt: refreshTokens.expiresAt,
       user: { id: users.id, name: users.name, email: users.email, role: users.role },
     })
@@ -58,6 +59,15 @@ export async function findRefreshTokenWithUser(db: Db, tokenHash: string) {
     .innerJoin(users, eq(refreshTokens.userId, users.id))
     .where(eq(refreshTokens.tokenHash, tokenHash));
   return found;
+}
+
+export async function markRefreshTokenRotated(db: Db, id: string, rotatedAt: Date): Promise<boolean> {
+  const rotated = await db
+    .update(refreshTokens)
+    .set({ rotatedAt })
+    .where(and(eq(refreshTokens.id, id), isNull(refreshTokens.rotatedAt), isNull(refreshTokens.revokedAt)))
+    .returning({ id: refreshTokens.id });
+  return rotated.length > 0;
 }
 
 function emailTaken(): ConflictError {

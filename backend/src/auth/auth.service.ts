@@ -3,7 +3,13 @@ import type { Db } from '../db/client.js';
 import type { Clock } from '../shared/clock.js';
 import { UnauthorizedError } from '../shared/errors.js';
 import { issueAccessToken } from './access-tokens.js';
-import { findRefreshTokenWithUser, findUserByEmail, insertRefreshToken, insertUser } from './auth.repository.js';
+import {
+  findRefreshTokenWithUser,
+  findUserByEmail,
+  insertRefreshToken,
+  insertUser,
+  markRefreshTokenRotated,
+} from './auth.repository.js';
 import { sessionExpired } from './authenticate.js';
 import { hashPassword, verifyPassword } from './passwords.js';
 import { generateRefreshToken, hashRefreshToken, refreshTokenExpiry } from './refresh-tokens.js';
@@ -36,7 +42,9 @@ export async function login(deps: AuthDeps, input: LoginInput) {
 export async function refresh(deps: AuthDeps, token: string | undefined) {
   if (!token) throw sessionExpired();
   const found = await findRefreshTokenWithUser(deps.db, hashRefreshToken(token));
-  if (!found || found.expiresAt <= deps.clock.now()) throw sessionExpired();
+  const now = deps.clock.now();
+  if (!found || found.expiresAt <= now) throw sessionExpired();
+  if (!(await markRefreshTokenRotated(deps.db, found.id, now))) throw sessionExpired();
   const { accessToken, refreshToken } = await issueSessionTokens(deps, found.user);
   return { accessToken, user: found.user, refreshToken };
 }
