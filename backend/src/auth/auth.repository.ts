@@ -23,10 +23,18 @@ export async function upsertAdmin(db: Db, newAdmin: NewUser): Promise<void> {
   const email = sql.identifier(users.email.name);
   const passwordHash = sql.identifier(users.passwordHash.name);
   const role = sql.identifier(users.role.name);
+  const id = sql.identifier(users.id.name);
+  const revokedAt = sql.identifier(refreshTokens.revokedAt.name);
   await db.execute(sql`
-    insert into ${users} (${sql.identifier(users.name.name)}, ${email}, ${passwordHash}, ${role})
-    values (${newAdmin.name}, ${newAdmin.email}, ${newAdmin.passwordHash}, 'admin')
-    on conflict (lower(${email})) do update set ${role} = 'admin', ${passwordHash} = excluded.${passwordHash}
+    with admin as (
+      insert into ${users} (${sql.identifier(users.name.name)}, ${email}, ${passwordHash}, ${role})
+      values (${newAdmin.name}, ${newAdmin.email}, ${newAdmin.passwordHash}, 'admin')
+      on conflict (lower(${email})) do update set ${role} = 'admin', ${passwordHash} = excluded.${passwordHash}
+      returning ${id}
+    )
+    update ${refreshTokens} set ${revokedAt} = now()
+    where ${sql.identifier(refreshTokens.userId.name)} = (select ${id} from admin)
+      and ${revokedAt} is null
   `);
 }
 
