@@ -49,7 +49,7 @@ function UpcomingEventList({ events }: { events: UpcomingEvent[] }) {
   return (
     <div className="grid grid-cols-1 gap-4 md:gap-6 xl:grid-cols-2">
       {events.map((event) => (
-        <EventStubCard key={event.id} event={event} />
+        <EventStubCard key={event.id} event={event} onBook={() => {}} />
       ))}
     </div>
   );

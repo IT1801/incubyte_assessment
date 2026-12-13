@@ -1,13 +1,18 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Calendar, MapPin } from 'lucide-react';
+import { Button } from '../../ui/Button';
 import { CategoryChip } from '../../ui/CategoryChip';
 import { SeatsLeftBadge, SoldOutBadge } from '../../ui/StatusBadge';
+import { TicketStepper, isValidTicketCount } from '../../ui/TicketStepper';
 import { TicketStub } from '../../ui/TicketStub';
 import { formatEventDate, formatPrice } from '../../ui/format';
 import type { UpcomingEvent } from './types';
 
-export function EventStubCard({ event }: { event: UpcomingEvent }) {
+type EventStubCardProps = { event: UpcomingEvent; onBook: (tickets: number) => void };
+
+export function EventStubCard({ event, onBook }: EventStubCardProps) {
   const nameId = useId();
+  const [tickets, setTickets] = useState(1);
   return (
     <TicketStub
       labelledBy={nameId}
@@ -39,6 +44,17 @@ export function EventStubCard({ event }: { event: UpcomingEvent }) {
           ) : (
             <SeatsLeftBadge seatsLeft={event.seatsAvailable} />
           )}
+          <TicketStepper value={tickets} max={event.seatsAvailable} onChange={setTickets} />
+          <p aria-live="polite" className="text-sm font-semibold text-text tabular-nums">
+            Total: {formatPrice(event.price * tickets)}
+          </p>
+          <Button
+            type="button"
+            disabled={!isValidTicketCount(tickets, event.seatsAvailable)}
+            onClick={() => onBook(tickets)}
+          >
+            Book
+          </Button>
         </>
       }
     />
