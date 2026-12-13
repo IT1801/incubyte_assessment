@@ -2,11 +2,13 @@ import { Router } from 'express';
 import { type AuthenticateDeps, createAuthenticate, currentUser } from '../auth/authenticate.js';
 import { parseBody, parseIdParam } from '../shared/validation.js';
 import { bookTicketsSchema } from './booking-input.js';
-import { type BookingsDeps, bookTickets } from './bookings.service.js';
+import { type BookingsDeps, bookTickets, listMyBookings } from './bookings.service.js';
+import type { events } from '../events/events.tables.js';
 import type { bookings } from './bookings.tables.js';
 
 type BookingsRoutesDeps = AuthenticateDeps & BookingsDeps;
 type BookingRow = typeof bookings.$inferSelect;
+type EventRow = typeof events.$inferSelect;
 
 export function createBookEventRouter(deps: BookingsRoutesDeps): Router {
   const router = Router();
@@ -17,6 +19,34 @@ export function createBookEventRouter(deps: BookingsRoutesDeps): Router {
     res.status(201).json(toBookingResponse(booking));
   });
   return router;
+}
+
+export function createMyBookingsRouter(deps: BookingsRoutesDeps): Router {
+  const router = Router();
+  router.get('/me', createAuthenticate(deps), async (_req, res) => {
+    const rows = await listMyBookings(deps, currentUser(res).userId);
+    res.status(200).json(rows.map(({ booking, event }) => toMyBookingResponse(booking, event)));
+  });
+  return router;
+}
+
+function toMyBookingResponse(booking: BookingRow, event: EventRow) {
+  return {
+    id: booking.id,
+    tickets: booking.tickets,
+    totalPrice: booking.totalMinor / 100,
+    bookedAt: booking.bookedAt,
+    status: booking.status,
+    cancelReason: booking.cancelReason,
+    event: {
+      id: event.id,
+      code: event.code,
+      name: event.name,
+      venue: event.venue,
+      category: event.category,
+      startsAt: event.startsAt,
+    },
+  };
 }
 
 function toBookingResponse(row: BookingRow) {

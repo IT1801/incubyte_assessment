@@ -1,6 +1,6 @@
 import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
-import { createBookEventRouter } from './bookings/bookings.routes.js';
+import { createBookEventRouter, createMyBookingsRouter } from './bookings/bookings.routes.js';
 import { cancelBookingsOfDeletedEvent } from './bookings/bookings.service.js';
 import { createAuthRouter } from './auth/auth.routes.js';
 import type { AuthDeps } from './auth/auth.service.js';
@@ -18,6 +18,7 @@ export function createApp({ onEventDeleted = cancelBookingsOfDeletedEvent, ...au
   app.use('/api/auth', createAuthRouter(authDeps));
   app.use('/api/events', createEventsRouter(deps));
   app.use('/api/events', createBookEventRouter(authDeps));
+  app.use('/api/bookings', createMyBookingsRouter(authDeps));
   app.use('/api/admin/events', createAdminEventsRouter(deps));
   app.use(errorHandler);
   return app;
