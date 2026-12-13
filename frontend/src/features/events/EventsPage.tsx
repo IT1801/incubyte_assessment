@@ -7,6 +7,7 @@ import { Drawer } from '../../ui/Drawer';
 import { useToast } from '../../ui/Toast';
 import { TicketStubSkeleton } from '../../ui/TicketStubSkeleton';
 import { bookTickets } from './book-api';
+import { ActiveFilterChips } from './ActiveFilterChips';
 import { EventStubCard } from './EventStubCard';
 import { FilterPanel } from './FilterPanel';
 import { NO_FILTERS, countActiveFilters, type EventFilters } from './filters';
@@ -32,7 +33,12 @@ export function EventsPage() {
           <Button type="button" variant="outline" className="self-start lg:hidden" onClick={() => setIsDrawerOpen(true)}>
             {activeCount > 0 ? `Filters (${activeCount})` : 'Filters'}
           </Button>
-          <UpcomingEventsContent upcomingEvents={upcomingEvents} />
+          <ActiveFilterChips filters={filters} onChange={setFilters} />
+          <UpcomingEventsContent
+            upcomingEvents={upcomingEvents}
+            hasFilters={activeCount > 0}
+            onClearFilters={() => setFilters(NO_FILTERS)}
+          />
         </div>
       </div>
       {isDrawerOpen && (
@@ -57,14 +63,22 @@ export function EventsPage() {
   );
 }
 
-function UpcomingEventsContent({ upcomingEvents }: { upcomingEvents: ReturnType<typeof useUpcomingEvents> }) {
+type UpcomingEventsContentProps = {
+  upcomingEvents: ReturnType<typeof useUpcomingEvents>;
+  hasFilters: boolean;
+  onClearFilters: () => void;
+};
+
+function UpcomingEventsContent({ upcomingEvents, hasFilters, onClearFilters }: UpcomingEventsContentProps) {
   switch (upcomingEvents.status) {
     case 'loading':
       return <LoadingEvents />;
     case 'error':
       return <EventsLoadError message={upcomingEvents.message} onRetry={upcomingEvents.reload} />;
     case 'loaded':
-      return <UpcomingEventList events={upcomingEvents.events} />;
+      return (
+        <UpcomingEventList events={upcomingEvents.events} hasFilters={hasFilters} onClearFilters={onClearFilters} />
+      );
   }
 }
 
@@ -82,8 +96,16 @@ function EventsLoadError({ message, onRetry }: { message?: string; onRetry: () =
   );
 }
 
-function UpcomingEventList({ events }: { events: UpcomingEvent[] }) {
-  if (events.length === 0) return <NoUpcomingEvents />;
+function UpcomingEventList({
+  events,
+  hasFilters,
+  onClearFilters,
+}: {
+  events: UpcomingEvent[];
+  hasFilters: boolean;
+  onClearFilters: () => void;
+}) {
+  if (events.length === 0) return hasFilters ? <NoMatchingEvents onClear={onClearFilters} /> : <NoUpcomingEvents />;
   return (
     <div className="grid grid-cols-1 gap-4 md:gap-6 xl:grid-cols-2">
       {events.map((event) => (
@@ -143,6 +165,18 @@ function NoUpcomingEvents() {
     <div className="flex flex-col items-center gap-3 rounded-lg bg-surface px-6 py-12 text-text-muted">
       <Ticket aria-hidden="true" className="size-10" />
       <p>No upcoming events yet</p>
+    </div>
+  );
+}
+
+function NoMatchingEvents({ onClear }: { onClear: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-lg bg-surface px-6 py-12 text-text-muted">
+      <Ticket aria-hidden="true" className="size-10" />
+      <p>No events match your filters</p>
+      <Button type="button" variant="outline" onClick={onClear}>
+        Clear filters
+      </Button>
     </div>
   );
 }
