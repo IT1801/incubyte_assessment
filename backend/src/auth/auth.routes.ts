@@ -2,7 +2,7 @@ import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { parseBody } from '../shared/validation.js';
 import { login, logout, refresh, register, type AuthDeps } from './auth.service.js';
-import { REFRESH_COOKIE_NAME, setRefreshCookie } from './refresh-cookie.js';
+import { REFRESH_COOKIE_NAME, clearRefreshCookie, setRefreshCookie } from './refresh-cookie.js';
 
 const loginSchema = z.object({
   email: z.string(),
@@ -30,6 +30,7 @@ export function createAuthRouter(deps: AuthDeps): Router {
   });
   router.post('/logout', async (req, res) => {
     await logout(deps, req.cookies[REFRESH_COOKIE_NAME]);
+    clearRefreshCookie(res, deps.config.COOKIE_SECURE);
     res.status(204).end();
   });
   return router;
