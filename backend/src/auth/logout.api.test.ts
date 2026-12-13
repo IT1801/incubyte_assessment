@@ -80,4 +80,37 @@ describe('POST /api/auth/logout', () => {
       tokensAfterRejectedRefresh: revokedByLogoutOnly,
     });
   });
+
+  it('clears the refresh-token cookie with the same attributes it was issued with so the browser drops it', async () => {
+    const registered = await request(appAt(signInTime))
+      .post('/api/auth/register')
+      .send({ name: 'Ana Silva', email: 'ana@example.com', password: 'correct-horse' });
+    const logoutTime = new Date(signInTime.getTime() + ONE_HOUR_MS);
+
+    const logout = await request(appAt(logoutTime))
+      .post('/api/auth/logout')
+      .set('Cookie', `refresh_token=${refreshTokenValueFrom(registered)}`);
+
+    const clearingCookie = refreshCookieFrom(logout) ?? '';
+    const attributes = clearingCookie.split(';').map((part) => part.trim());
+    const expiresAttribute = attributes.find((part) => part.startsWith('Expires=')) ?? '';
+    const expiresAt = new Date(expiresAttribute.slice('Expires='.length));
+    expect({
+      status: logout.status,
+      valueIsEmpty: /^refresh_token=;/.test(clearingCookie),
+      expiresNoLaterThanLogout: expiresAt.getTime() <= logoutTime.getTime(),
+      path: attributes.includes('Path=/api/auth'),
+      httpOnly: attributes.includes('HttpOnly'),
+      secure: attributes.includes('Secure'),
+      sameSiteStrict: attributes.includes('SameSite=Strict'),
+    }).toEqual({
+      status: 204,
+      valueIsEmpty: true,
+      expiresNoLaterThanLogout: true,
+      path: true,
+      httpOnly: true,
+      secure: true,
+      sameSiteStrict: true,
+    });
+  });
 });
