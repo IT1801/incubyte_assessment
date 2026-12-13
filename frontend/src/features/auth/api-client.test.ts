@@ -1,4 +1,4 @@
-import { delay, http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse, type JsonBodyType } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { server } from '../../test/msw-server';
 import { createApiClient } from './api-client';
@@ -13,7 +13,7 @@ const refreshedSession: AuthSession = {
 const expiredResponse = () =>
   HttpResponse.json({ error: { code: 'SESSION_EXPIRED', message: 'Your session has expired.' } }, { status: 401 });
 
-function protectedResource(url: string, data: unknown, seenAuthorization: string[]) {
+function protectedResource(url: string, data: JsonBodyType, seenAuthorization: string[]) {
   return http.get(url, ({ request }) => {
     const authorization = request.headers.get('Authorization') ?? '';
     seenAuthorization.push(authorization);
@@ -23,11 +23,12 @@ function protectedResource(url: string, data: unknown, seenAuthorization: string
 
 describe('api-client', () => {
   it('refreshes once for concurrent requests rejected with an expired token and retries each exactly once', async () => {
-    const seenAuthorization: Record<string, string[]> = { '/api/events': [], '/api/other': [] };
+    const seenEventsAuthorization: string[] = [];
+    const seenOtherAuthorization: string[] = [];
     let refreshCalls = 0;
     server.use(
-      protectedResource('/api/events', [{ id: 'event-1' }], seenAuthorization['/api/events']),
-      protectedResource('/api/other', { other: true }, seenAuthorization['/api/other']),
+      protectedResource('/api/events', [{ id: 'event-1' }], seenEventsAuthorization),
+      protectedResource('/api/other', { other: true }, seenOtherAuthorization),
       http.post('/api/auth/refresh', async () => {
         refreshCalls += 1;
         await delay(20);
@@ -46,7 +47,7 @@ describe('api-client', () => {
       results,
       later,
       refreshCalls,
-      seenAuthorization,
+      seenAuthorization: { '/api/events': seenEventsAuthorization, '/api/other': seenOtherAuthorization },
       onRefreshedCalls: onRefreshed.mock.calls,
       onSessionEndedCalls: onSessionEnded.mock.calls.length,
     }).toEqual({
