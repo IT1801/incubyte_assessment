@@ -1,9 +1,14 @@
 import type { Db, DbTransaction } from '../db/client.js';
 import { eventNotFound, eventStarted } from '../events/event-errors.js';
-import { findEventById, reserveSeats } from '../events/events.repository.js';
+import { findEventById, releaseSeats, reserveSeats } from '../events/events.repository.js';
 import type { Clock } from '../shared/clock.js';
-import { notEnoughSeats } from './booking-errors.js';
-import { cancelConfirmedBookingsOfEvent, insertBooking, listBookingsWithEventsOfUser } from './bookings.repository.js';
+import { bookingNotFound, notEnoughSeats } from './booking-errors.js';
+import {
+  cancelConfirmedBookingBeforeEventStarts,
+  cancelConfirmedBookingsOfEvent,
+  findBookingWithEvent, insertBooking,
+  listBookingsWithEventsOfUser,
+} from './bookings.repository.js';
 
 export const EVENT_CANCELLED_REASON = 'Event cancelled';
 
@@ -36,4 +41,15 @@ export async function cancelBookingsOfDeletedEvent(eventId: string, tx: DbTransa
 
 export function listMyBookings({ db }: BookingsDeps, userId: string) {
   return listBookingsWithEventsOfUser(db, userId);
+}
+
+export async function cancelBooking({ db, clock }: BookingsDeps, userId: string, bookingId: string) {
+  await db.transaction(async (tx) => {
+    const cancelled = await cancelConfirmedBookingBeforeEventStarts(tx, { bookingId, userId, now: clock.now() });
+    if (!cancelled) throw bookingNotFound();
+    await releaseSeats(tx, cancelled.eventId, cancelled.tickets);
+  });
+  const cancelled = await findBookingWithEvent(db, bookingId);
+  if (!cancelled) throw bookingNotFound();
+  return cancelled;
 }

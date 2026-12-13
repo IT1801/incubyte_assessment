@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { type AuthenticateDeps, createAuthenticate, currentUser } from '../auth/authenticate.js';
 import { parseBody, parseIdParam } from '../shared/validation.js';
 import { bookTicketsSchema } from './booking-input.js';
-import { type BookingsDeps, bookTickets, listMyBookings } from './bookings.service.js';
+import { type BookingsDeps, bookTickets, cancelBooking, listMyBookings } from './bookings.service.js';
 import type { events } from '../events/events.tables.js';
 import type { bookings } from './bookings.tables.js';
 
@@ -26,6 +26,11 @@ export function createMyBookingsRouter(deps: BookingsRoutesDeps): Router {
   router.get('/me', createAuthenticate(deps), async (_req, res) => {
     const rows = await listMyBookings(deps, currentUser(res).userId);
     res.status(200).json(rows.map(({ booking, event }) => toMyBookingResponse(booking, event)));
+  });
+  router.post('/:id/cancel', createAuthenticate(deps), async (req, res) => {
+    const bookingId = parseIdParam(req.params.id, 'Booking not found');
+    const { booking, event } = await cancelBooking(deps, currentUser(res).userId, bookingId);
+    res.status(200).json(toMyBookingResponse(booking, event));
   });
   return router;
 }

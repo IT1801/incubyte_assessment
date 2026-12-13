@@ -90,3 +90,10 @@ export async function reserveSeats(db: DbTransaction, id: string, now: Date, sea
     .returning({ priceMinor: events.priceMinor });
   return event;
 }
+
+export async function releaseSeats(db: DbTransaction, id: string, seats: number): Promise<void> {
+  await db
+    .update(events)
+    .set({ seatsAvailable: sql`${events.seatsAvailable} + ${seats}` })
+    .where(eq(events.id, id));
+}
