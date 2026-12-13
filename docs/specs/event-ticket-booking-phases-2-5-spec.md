@@ -32,10 +32,10 @@ Everything here follows the decisions in discovery. Where discovery listed an as
 - [x] The code is stored in uppercase. Creating `rock-2026` when `ROCK-2026` exists is rejected with 409 `EVENT_CODE_TAKEN`, and `fields.code` is set.
 
 ### Slice B2: Admin edits events (`PUT /api/events/:id`)
-- [ ] An admin can change code, name, venue, category, startsAt and price; the response is 200 with the updated event. Validation is the same as create, except seatsAvailable is not accepted: if it is sent, it is ignored and seats stay unchanged.
-- [ ] Changing the code to one used by another event (in any letter case) → 409 `EVENT_CODE_TAKEN`. Keeping the event's own code is allowed.
-- [ ] startsAt can only be set to the future (400 otherwise). An event that has already started can't be edited (409 `EVENT_STARTED`).
-- [ ] Non-admin → 403. Unknown id → 404.
+- [x] An admin can change code, name, venue, category, startsAt and price; the response is 200 with the updated event. Validation is the same as create, except seatsAvailable is not accepted: if it is sent, it is ignored and seats stay unchanged.
+- [x] Changing the code to one used by another event (in any letter case) → 409 `EVENT_CODE_TAKEN`. Keeping the event's own code is allowed.
+- [x] startsAt can only be set to the future (400 otherwise). An event that has already started can't be edited (409 `EVENT_STARTED`).
+- [x] Non-admin → 403. Unknown id → 404.
 - [ ] A price change does not alter existing bookings' totals (tested once bookings exist, in Slice B5).
 
 ### Slice B3: Admin adds seats (`POST /api/events/:id/add-seats`, body `{ "seats": 50 }`)
