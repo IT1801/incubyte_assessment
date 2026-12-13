@@ -254,6 +254,42 @@ describe('app routes', () => {
     expect(logoutCalls).toBe(1);
   });
 
+  it('reloading the page after logging out does not restore the session', async () => {
+    let hasRefreshCookie = true;
+    let refreshCalls = 0;
+    server.use(
+      http.post('/api/auth/refresh', () => {
+        refreshCalls += 1;
+        if (hasRefreshCookie) return HttpResponse.json(registeredSession);
+        return HttpResponse.json(
+          { error: { code: 'SESSION_EXPIRED', message: 'Please sign in to continue.' } },
+          { status: 401 },
+        );
+      }),
+      http.post('/api/auth/logout', () => {
+        hasRefreshCookie = false;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.get('/api/events', () => HttpResponse.json([])),
+    );
+    const user = userEvent.setup();
+    renderAppAt('/events');
+    await screen.findByRole('heading', { level: 1, name: 'Events' });
+    await user.click(within(screen.getByRole('banner')).getByRole('button', { name: /Ana Silva/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
+    await screen.findByRole('heading', { level: 1, name: 'Sign in' });
+
+    cleanup();
+    const router = renderAppAt('/events');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(screen.queryByRole('heading', { level: 1, name: 'Events' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('banner')?.textContent ?? '').not.toContain('Ana Silva');
+    expect(screen.queryByText('Your session has ended, please sign in again')).not.toBeInTheDocument();
+    expect(refreshCalls).toBe(2);
+  });
+
   it('never writes the access token to localStorage or sessionStorage, whether restored on load or from logging in', async () => {
     const restoredToken = 'restored-secret-token';
     const loginToken = 'login-secret-token';
