@@ -60,4 +60,37 @@ describe('POST /api/bookings/:id/cancel', () => {
     expect(await bookingState(booking.id)).toEqual({ status: 'cancelled', cancelReason: null });
     expect(await seatsOf(event.id)).toBe(10);
   });
+
+  it('refuses with 403 for someone else\'s booking, 404 for an unknown one, 409 ALREADY_CANCELLED and 409 EVENT_STARTED, seats unchanged every time', async () => {
+    const upcoming = await createEvent(db, { code: 'UPCOMING', seatsAvailable: 8 });
+    const started = await createEvent(db, { code: 'STARTED', startsAt: new Date(testClock.now().getTime() - ONE_DAY_MS), seatsAvailable: 8 });
+    const ana = await signInAs(db, 'user', 'ana@example.com');
+    const ben = await signInAs(db, 'user', 'ben@example.com');
+    const anasBooking = await createBooking(db, { userId: ana.id, eventId: upcoming.id });
+    const alreadyCancelled = await createBooking(db, { userId: ana.id, eventId: upcoming.id, status: 'cancelled', cancelReason: 'Event cancelled' });
+    const startedBooking = await createBooking(db, { userId: ana.id, eventId: started.id });
+    const cancel = (bookingId: string, authorization: string) =>
+      request(app).post(`/api/bookings/${bookingId}/cancel`).set('Authorization', authorization);
+
+    const responses = [
+      await cancel(anasBooking.id, ben.authorization),
+      await cancel('00000000-0000-4000-8000-000000000099', ana.authorization),
+      await cancel('not-a-uuid', ana.authorization),
+      await cancel(alreadyCancelled.id, ana.authorization),
+      await cancel(startedBooking.id, ana.authorization),
+    ];
+
+    const errorOf = (code: string) => ({ error: { code, message: expect.any(String) } });
+    expect(responses.map((r) => ({ status: r.status, body: r.body }))).toEqual([
+      { status: 403, body: errorOf('FORBIDDEN') },
+      { status: 404, body: errorOf('NOT_FOUND') },
+      { status: 404, body: errorOf('NOT_FOUND') },
+      { status: 409, body: errorOf('ALREADY_CANCELLED') },
+      { status: 409, body: errorOf('EVENT_STARTED') },
+    ]);
+    expect([await seatsOf(upcoming.id), await seatsOf(started.id)]).toEqual([8, 8]);
+    expect(await bookingState(anasBooking.id)).toEqual({ status: 'confirmed', cancelReason: null });
+    expect(await bookingState(alreadyCancelled.id)).toEqual({ status: 'cancelled', cancelReason: 'Event cancelled' });
+    expect(await bookingState(startedBooking.id)).toEqual({ status: 'confirmed', cancelReason: null });
+  });
 });
