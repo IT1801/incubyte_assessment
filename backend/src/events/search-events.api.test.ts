@@ -63,4 +63,29 @@ describe('GET /api/events/search', () => {
       maxPriceOnly: ['CUP'],
     });
   });
+
+  it('combines all filters with AND, returns only upcoming non-deleted events soonest first with ties by name, and treats % literally', async () => {
+    await seedCatalogue();
+    await createEvent(db, { code: 'OLD', name: 'Old Rock Show', startsAt: new Date(now - ONE_DAY_MS) });
+    await createEvent(db, { code: 'GONE', name: 'Gone Rock Show', startsAt: new Date(now + ONE_DAY_MS), deletedAt: new Date(now) });
+    const sameStart = new Date('2026-05-01T10:00:00.000Z');
+    await createEvent(db, { code: 'ZED', name: 'Zed 100% Fest', startsAt: sameStart });
+    await createEvent(db, { code: 'ABE', name: 'Abe Fest', startsAt: sameStart });
+
+    const results = {
+      everythingCombined: (await search('?q=rock&category=concert&category=conference&from=2026-03-01&to=2026-03-12&minPrice=100&maxPrice=600')).codes,
+      oneFilterFails: (await search('?q=rock&category=sports')).codes,
+      pastFromDoesNotBringBackPastEvents: (await search('?from=2020-01-01&q=rock')).codes,
+      orderedByStartThenName: (await search('?from=2026-05-01')).codes,
+      percentIsLiteral: (await search('?q=%25')).codes,
+    };
+
+    expect(results).toEqual({
+      everythingCombined: ['ROCK'],
+      oneFilterFails: [],
+      pastFromDoesNotBringBackPastEvents: ['ROCK', 'TECH'],
+      orderedByStartThenName: ['ABE', 'ZED'],
+      percentIsLiteral: ['ZED'],
+    });
+  });
 });
